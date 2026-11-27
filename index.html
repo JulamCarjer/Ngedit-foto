@@ -1,0 +1,1648 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LuminaGrade Pro — Studio Color Grading & Preset Lightroom</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        studio: {
+                            950: '#0a0a0c',
+                            900: '#121215',
+                            850: '#18181c',
+                            800: '#202026',
+                            700: '#2e2e36',
+                            600: '#3f3f4a',
+                            accent: '#3b82f6',
+                            accentHover: '#2563eb',
+                            amber: '#f59e0b'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Kustomisasi Scrollbar & Range Slider ala DaVinci Resolve / Lightroom */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #121215;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2e2e36;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #4b4b57;
+        }
+
+        /* Custom Slider Styling */
+        input[type="range"].studio-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 4px;
+            background: #2e2e36;
+            border-radius: 4px;
+            outline: none;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        input[type="range"].studio-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 13px;
+            height: 13px;
+            border-radius: 50%;
+            background: #e4e4e7;
+            border: 2px solid #121215;
+            box-shadow: 0 0 0 1px #52525b;
+            cursor: pointer;
+            transition: transform 0.1s, background-color 0.15s;
+        }
+        input[type="range"].studio-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+            background: #3b82f6;
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.4);
+        }
+        input[type="range"].studio-slider:active::-webkit-slider-thumb {
+            transform: scale(1.15);
+            background: #60a5fa;
+        }
+
+        /* Gradien khusus slider Temperature & Tint */
+        input[type="range"].temp-slider {
+            background: linear-gradient(to right, #3b82f6, #71717a 50%, #f59e0b);
+        }
+        input[type="range"].tint-slider {
+            background: linear-gradient(to right, #10b981, #71717a 50%, #ec4899);
+        }
+        input[type="range"].hue-slider {
+            background: linear-gradient(to right, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%);
+        }
+
+        /* Pola papan catur transparan di belakang canvas */
+        .checkerboard-bg {
+            background-color: #0d0d10;
+            background-image: 
+                linear-gradient(45deg, #15151a 25%, transparent 25%), 
+                linear-gradient(-45deg, #15151a 25%, transparent 25%), 
+                linear-gradient(45deg, transparent 75%, #15151a 75%), 
+                linear-gradient(-45deg, transparent 75%, #15151a 75%);
+            background-size: 20px 20px;
+            background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+        }
+
+        .no-select {
+            user-select: none;
+            -webkit-user-select: none;
+        }
+    </style>
+</head>
+<body class="bg-studio-950 text-zinc-200 font-sans antialiased h-screen flex flex-col overflow-hidden no-select">
+
+    <!-- ==================== HEADER / TOP TOOLBAR ==================== -->
+    <header class="h-14 bg-studio-900 border-b border-studio-700/80 px-3 sm:px-5 flex items-center justify-between shrink-0 z-20">
+        <!-- Brand & File Info -->
+        <div class="flex items-center gap-3">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/20">
+                    <i data-lucide="aperture" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-sm font-bold tracking-tight text-white flex items-center gap-1.5">
+                        LuminaGrade <span class="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-400 border border-blue-500/30">PRO</span>
+                    </h1>
+                    <p id="fileNameDisplay" class="text-[11px] text-zinc-400 truncate max-w-[140px] sm:max-w-[220px]">Sample_Portrait.jpg</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Center Quick Actions (Zoom & Before/After) -->
+        <div class="hidden md:flex items-center gap-1.5 bg-studio-850 p-1 rounded-lg border border-studio-700/60">
+            <button id="btnZoomOut" title="Perkecil (Zoom Out)" class="p-1.5 rounded hover:bg-studio-700 text-zinc-300 transition">
+                <i data-lucide="zoom-out" class="w-4 h-4"></i>
+            </button>
+            <span id="zoomLevelText" class="text-xs font-mono px-2 text-zinc-300 min-w-[52px] text-center">Fit</span>
+            <button id="btnZoomIn" title="Perbesar (Zoom In)" class="p-1.5 rounded hover:bg-studio-700 text-zinc-300 transition">
+                <i data-lucide="zoom-in" class="w-4 h-4"></i>
+            </button>
+            <button id="btnZoomReset" title="Reset Posisi & Zoom" class="px-2 py-1 text-xs rounded hover:bg-studio-700 text-zinc-400 hover:text-white transition">
+                Reset View
+            </button>
+            <div class="w-px h-4 bg-studio-700 mx-1"></div>
+            <button id="btnBeforeAfter" class="flex items-center gap-1.5 px-3 py-1 rounded bg-studio-800 hover:bg-studio-700 active:bg-amber-500/20 active:text-amber-400 active:border-amber-500/50 border border-studio-600/60 text-xs font-medium text-zinc-200 transition cursor-pointer">
+                <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                <span>Tahan: Asli</span>
+            </button>
+        </div>
+
+        <!-- Right Actions (Upload, Reset All, Export) -->
+        <div class="flex items-center gap-2">
+            <!-- Input File Gambar Tersembunyi -->
+            <input type="file" id="imageInput" accept="image/jpeg, image/png, image/webp" class="hidden">
+            
+            <button onclick="document.getElementById('imageInput').click()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-studio-800 hover:bg-studio-700 border border-studio-600/80 text-xs font-medium text-zinc-200 transition">
+                <i data-lucide="image-plus" class="w-4 h-4 text-blue-400"></i>
+                <span class="hidden sm:inline">Buka Foto</span>
+            </button>
+
+            <button id="btnResetAll" title="Kembalikan Semua Pengaturan" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-studio-800 hover:bg-red-950/50 hover:border-red-800/60 hover:text-red-300 border border-studio-700 text-xs font-medium text-zinc-400 transition">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                <span class="hidden lg:inline">Reset</span>
+            </button>
+
+            <button id="btnOpenExportModal" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white shadow-md shadow-blue-600/20 transition">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                <span>Export</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ==================== MAIN WORKSPACE ==================== -->
+    <div class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+        
+        <!-- LEFT PANEL: PRESETS & LIGHTROOM (.XMP / .DNG) IMPORTER -->
+        <aside class="w-full lg:w-72 bg-studio-900 border-b lg:border-b-0 lg:border-r border-studio-700/80 flex flex-col shrink-0 max-h-[34vh] lg:max-h-full order-2 lg:order-1">
+            <!-- Header Panel Preset -->
+            <div class="p-3 border-b border-studio-800 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
+                    <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-300">Preset & LUTs</h2>
+                </div>
+                <div class="flex items-center gap-1">
+                    <!-- Export XMP Button -->
+                    <button id="btnExportXmp" title="Simpan Pengaturan Saat Ini ke File .XMP Lightroom" class="p-1.5 rounded-md bg-studio-800 hover:bg-studio-700 text-zinc-300 border border-studio-700 text-[11px] flex items-center gap-1 transition">
+                        <i data-lucide="file-code-2" class="w-3.5 h-3.5 text-emerald-400"></i>
+                        <span>Simpan .XMP</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Import Area (.XMP & .DNG) -->
+            <div class="p-3 border-b border-studio-800 bg-studio-850/50">
+                <input type="file" id="presetInput" accept=".xmp,.dng,.xml" multiple class="hidden">
+                <div id="presetDropZone" onclick="document.getElementById('presetInput').click()" class="border border-dashed border-studio-600 hover:border-blue-500 bg-studio-900/70 hover:bg-blue-500/5 rounded-xl p-2.5 text-center cursor-pointer transition group">
+                    <div class="flex items-center justify-center gap-2 text-xs font-medium text-zinc-300 group-hover:text-blue-400">
+                        <i data-lucide="upload-cloud" class="w-4 h-4 text-blue-400"></i>
+                        <span>Import Preset (.XMP / .DNG)</span>
+                    </div>
+                    <p class="text-[10px] text-zinc-500 mt-1">Ekstrak otomatis metadata Adobe Camera Raw / Lightroom</p>
+                </div>
+            </div>
+
+            <!-- Daftar Preset (Scrollable) -->
+            <div class="flex-1 overflow-y-auto p-3 space-y-4">
+                <!-- Kategori: Preset Impor Pengguna -->
+                <div id="importedPresetsSection" class="hidden">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[11px] font-semibold uppercase tracking-wider text-blue-400">Preset Diimpor (XMP / DNG)</span>
+                        <span id="importedCountBadge" class="text-[10px] font-mono bg-blue-500/20 text-blue-300 px-1.5 py-0.2 rounded">0</span>
+                    </div>
+                    <div id="importedPresetsList" class="grid grid-cols-2 lg:grid-cols-1 gap-1.5">
+                        <!-- Item preset hasil impor akan muncul di sini -->
+                    </div>
+                </div>
+
+                <!-- Kategori: Preset Bawaan Studio -->
+                <div>
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 block mb-2">Preset Bawaan Studio</span>
+                    <div id="builtinPresetsList" class="grid grid-cols-2 lg:grid-cols-1 gap-1.5">
+                        <!-- Diisi oleh JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- CENTER VIEWPORT: INTERACTIVE CANVAS & HISTOGRAM -->
+        <main class="flex-1 flex flex-col bg-studio-950 relative overflow-hidden order-1 lg:order-2 min-h-[42vh]">
+            <!-- Mobile Quick Bar (Before/After & Zoom untuk layar kecil) -->
+            <div class="flex md:hidden items-center justify-between px-3 py-1.5 bg-studio-900/90 border-b border-studio-800 text-xs">
+                <div class="flex items-center gap-1">
+                    <button id="btnZoomOutMob" class="p-1 rounded bg-studio-800"><i data-lucide="zoom-out" class="w-3.5 h-3.5"></i></button>
+                    <span id="zoomLevelTextMob" class="font-mono px-1.5 text-[11px]">Fit</span>
+                    <button id="btnZoomInMob" class="p-1 rounded bg-studio-800"><i data-lucide="zoom-in" class="w-3.5 h-3.5"></i></button>
+                    <button id="btnZoomResetMob" class="px-1.5 py-0.5 rounded bg-studio-800 text-[10px]">Reset</button>
+                </div>
+                <button id="btnBeforeAfterMob" class="flex items-center gap-1 px-2.5 py-1 rounded bg-studio-800 active:bg-amber-500/20 active:text-amber-300 border border-studio-700 text-[11px]">
+                    <i data-lucide="eye" class="w-3 h-3"></i>
+                    <span>Tahan: Asli</span>
+                </button>
+            </div>
+
+            <!-- Canvas Container -->
+            <div id="canvasViewport" class="flex-1 checkerboard-bg relative overflow-hidden flex items-center justify-center cursor-grab active:cursor-grabbing">
+                <canvas id="previewCanvas" class="shadow-2xl transition-shadow duration-200"></canvas>
+                
+                <!-- Badge Status Before/After -->
+                <div id="beforeBadge" class="hidden absolute top-4 left-4 bg-amber-500/90 text-black font-bold text-xs px-3 py-1 rounded-full shadow-lg tracking-wide uppercase pointer-events-none">
+                    Gambar Asli (Before)
+                </div>
+
+                <!-- Overlay Drag & Drop Foto -->
+                <div id="imageDropOverlay" class="hidden absolute inset-0 bg-blue-600/20 backdrop-blur-sm border-2 border-dashed border-blue-400 flex flex-col items-center justify-center z-30 pointer-events-none">
+                    <i data-lucide="image-plus" class="w-12 h-12 text-blue-300 mb-2"></i>
+                    <p class="text-base font-semibold text-white">Lepaskan Foto atau File Preset (.XMP / .DNG) di Sini</p>
+                </div>
+
+                <!-- Floating Info Resolusi -->
+                <div class="absolute bottom-3 left-3 bg-studio-900/80 backdrop-blur-md border border-studio-700/70 px-2.5 py-1 rounded-md text-[11px] font-mono text-zinc-400 pointer-events-none flex items-center gap-2">
+                    <span id="imageDimText">0 × 0 px</span>
+                    <span class="text-studio-600">|</span>
+                    <span id="renderTimeText">0 ms</span>
+                </div>
+            </div>
+        </main>
+
+        <!-- RIGHT PANEL: COLOR GRADING & ADJUSTMENTS -->
+        <aside class="w-full lg:w-80 xl:w-[340px] bg-studio-900 border-t lg:border-t-0 lg:border-l border-studio-700/80 flex flex-col shrink-0 max-h-[45vh] lg:max-h-full order-3">
+            
+            <!-- Live RGB Histogram Box -->
+            <div class="p-3 border-b border-studio-800 bg-studio-950/60">
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
+                        <i data-lucide="bar-chart-2" class="w-3.5 h-3.5 text-zinc-400"></i>
+                        Histogram RGB Real-Time
+                    </span>
+                    <span id="activePresetLabel" class="text-[10px] font-mono text-amber-400 truncate max-w-[140px]">Custom</span>
+                </div>
+                <div class="w-full h-16 bg-studio-900 rounded-lg border border-studio-800 overflow-hidden relative">
+                    <canvas id="histogramCanvas" class="w-full h-full block"></canvas>
+                </div>
+            </div>
+
+            <!-- Scrollable Adjustment Sliders -->
+            <div id="slidersContainer" class="flex-1 overflow-y-auto divide-y divide-studio-800/80">
+                
+                <!-- SECTION 1: WHITE BALANCE / COLOR -->
+                <div class="p-3.5 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-200 flex items-center gap-1.5">
+                            <i data-lucide="thermometer" class="w-3.5 h-3.5 text-amber-400"></i>
+                            White Balance & Warna
+                        </h3>
+                        <button onclick="resetSection(['temperature', 'tint', 'vibrance', 'saturation'])" class="text-[10px] text-zinc-500 hover:text-zinc-300">Reset</button>
+                    </div>
+
+                    <!-- Temperature -->
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-xs">
+                            <label class="text-zinc-400 cursor-pointer" ondblclick="resetParam('temperature')">Temperature</label>
+                            <span id="val-temperature" class="font-mono text-zinc-300 text-[11px]">0</span>
+                        </div>
+                        <input type="range" id="slider-temperature" min="-100" max="100" step="1" value="0" class="studio-slider temp-slider">
+                    </div>
+
+                    <!-- Tint -->
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-xs">
+                            <label class="text-zinc-400 cursor-pointer" ondblclick="resetParam('tint')">Tint</label>
+                            <span id="val-tint" class="font-mono text-zinc-300 text-[11px]">0</span>
+                        </div>
+                        <input type="range" id="slider-tint" min="-100" max="100" step="1" value="0" class="studio-slider tint-slider">
+                    </div>
+
+                    <!-- Vibrance -->
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-xs">
+                            <label class="text-zinc-400 cursor-pointer" ondblclick="resetParam('vibrance')">Vibrance</label>
+                            <span id="val-vibrance" class="font-mono text-zinc-300 text-[11px]">0</span>
+                        </div>
+                        <input type="range" id="slider-vibrance" min="-100" max="100" step="1" value="0" class="studio-slider">
+                    </div>
+
+                    <!-- Saturation -->
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-xs">
+                            <label class="text-zinc-400 cursor-pointer" ondblclick="resetParam('saturation')">Saturation</label>
+                            <span id="val-saturation" class="font-mono text-zinc-300 text-[11px]">0</span>
+                        </div>
+                        <input type="range" id="slider-saturation" min="-100" max="100" step="1" value="0" class="studio-slider">
+                    </div>
+                </div>
+
+                <!-- SECTION 2: BASIC TONE / LIGHT -->
+                <div class="p-3.5 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-200 flex items-center gap-1.5">
+                            <i data-lucide="sun" class="w-3.5 h-3.5 text-blue-400"></i>
+                            Light & Basic Tone
+                        </h3>
+                        <button onclick="resetSection(['exposure', 'contrast', 'highlights', 'shadows', 'whites', 'blacks'])" class="text-[10px] text-zinc-500 hover:text-zinc-300">Reset</button>
+                    </div>
+
+                    <!-- Exposure -->
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-xs">
+                            <label class="text-zinc-400 cursor-pointer" ondblclick="resetParam('exposure')">Exposure</label>
+                            <span id="val-exposure" class="font-mono text-zinc-300 text-[11px]">0.00</span>
+                        </div>
+                        <input type="range" id="slider-exposure" min="-3" max="3" step="0.05" value="0" class="studio-slider">
+                    </div>
+
+                    <!-- Contrast -->
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-xs">
+                            <label class="text-zinc-400 cursor-pointer" ondblclick="resetParam('contrast')">Contrast</label>
+                            <span id="val-contrast" class="font-mono text-zinc-300 text-[11px]">0</span>
+                        </div>
+                        <input type="range" id="slider-contrast" min="-100" max="100" step="1" value="0" class="studio-slider">
+                    </div>
+
+                    <!-- Highlights -->
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-xs">
+                            <label class="text-zinc-400 cursor-pointer" ondblclick="resetParam('highlights')">Highlights</label>
+                            <span id="val-highlights" class="font-mono text-zinc-300 text-[11px]">0</span>
+                        </div>
+                        <input type="range" id="slider-highlights" min="-100" max="100" step="1" value="0" class="studio-slider">
+                    </div>
+
+                    <!-- Shadows -->
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-xs">
+                            <label class="text-zinc-400 cursor-pointer" ondblclick="resetParam('shadows')">Shadows</label>
+                            <span id="val-shadows" class="font-mono text-zinc-300 text-[11px]">0</span>
+                        </div>
+                        <input type="range" id="slider-shadows" min="-100" max="100" step="1" value="0" class="studio-slider">
+                    </div>
+
+                    <!-- Whites -->
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-xs">
+                            <label class="text-zinc-400 cursor-pointer" ondblclick="resetParam('whites')">Whites</label>
+                            <span id="val-whites" class="font-mono text-zinc-300 text-[11px]">0</span>
+                        </div>
+                        <input type="range" id="slider-whites" min="-100" max="100" step="1" value="0" class="studio-slider">
+                    </div>
+
+                    <!-- Blacks -->
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-xs">
+                            <label class="text-zinc-400 cursor-pointer" ondblclick="resetParam('blacks')">Blacks</label>
+                            <span id="val-blacks" class="font-mono text-zinc-300 text-[11px]">0</span>
+                        </div>
+                        <input type="range" id="slider-blacks" min="-100" max="100" step="1" value="0" class="studio-slider">
+                    </div>
+                </div>
+
+                <!-- SECTION 3: PRESENCE & EFFECTS -->
+                <div class="p-3.5 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-200 flex items-center gap-1.5">
+                            <i data-lucide="sliders" class="w-3.5 h-3.5 text-purple-400"></i>
+                            Presence & Effects
+                        </h3>
+                        <button onclick="resetSection(['clarity', 'fade', 'vignette'])" class="text-[10px] text-zinc-500 hover:text-zinc-300">Reset</button>
+                    </div>
+
+                    <!-- Clarity -->
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-xs">
+                            <label class="text-zinc-400 cursor-pointer" ondblclick="resetParam('clarity')">Clarity / Texture</label>
+                            <span id="val-clarity" class="font-mono text-zinc-300 text-[11px]">0</span>
+                        </div>
+                        <input type="range" id="slider-clarity" min="-100" max="100" step="1" value="0" class="studio-slider">
+                    </div>
+
+                    <!-- Fade (Tone Curve Lift) -->
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-xs">
+                            <label class="text-zinc-400 cursor-pointer" ondblclick="resetParam('fade')">Film Fade (Matte)</label>
+                            <span id="val-fade" class="font-mono text-zinc-300 text-[11px]">0</span>
+                        </div>
+                        <input type="range" id="slider-fade" min="0" max="100" step="1" value="0" class="studio-slider">
+                    </div>
+
+                    <!-- Vignette -->
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-xs">
+                            <label class="text-zinc-400 cursor-pointer" ondblclick="resetParam('vignette')">Vignette</label>
+                            <span id="val-vignette" class="font-mono text-zinc-300 text-[11px]">0</span>
+                        </div>
+                        <input type="range" id="slider-vignette" min="-100" max="100" step="1" value="0" class="studio-slider">
+                    </div>
+                </div>
+
+                <!-- SECTION 4: COLOR GRADING / SPLIT TONING -->
+                <div class="p-3.5 space-y-3 pb-6">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-200 flex items-center gap-1.5">
+                            <i data-lucide="palette" class="w-3.5 h-3.5 text-emerald-400"></i>
+                            Color Grading (Split Toning)
+                        </h3>
+                        <button onclick="resetSection(['shadowHue', 'shadowSat', 'highlightHue', 'highlightSat'])" class="text-[10px] text-zinc-500 hover:text-zinc-300">Reset</button>
+                    </div>
+
+                    <!-- Shadows Color -->
+                    <div class="bg-studio-850/70 p-2.5 rounded-lg border border-studio-800 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-medium text-zinc-300">Shadows Tint</span>
+                            <div id="shadowColorDot" class="w-3.5 h-3.5 rounded-full border border-white/30 bg-transparent"></div>
+                        </div>
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-[11px] text-zinc-400">
+                                <span>Hue</span>
+                                <span id="val-shadowHue" class="font-mono">0°</span>
+                            </div>
+                            <input type="range" id="slider-shadowHue" min="0" max="360" step="1" value="0" class="studio-slider hue-slider">
+                        </div>
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-[11px] text-zinc-400">
+                                <span>Saturation</span>
+                                <span id="val-shadowSat" class="font-mono">0</span>
+                            </div>
+                            <input type="range" id="slider-shadowSat" min="0" max="100" step="1" value="0" class="studio-slider">
+                        </div>
+                    </div>
+
+                    <!-- Highlights Color -->
+                    <div class="bg-studio-850/70 p-2.5 rounded-lg border border-studio-800 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-medium text-zinc-300">Highlights Tint</span>
+                            <div id="highlightColorDot" class="w-3.5 h-3.5 rounded-full border border-white/30 bg-transparent"></div>
+                        </div>
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-[11px] text-zinc-400">
+                                <span>Hue</span>
+                                <span id="val-highlightHue" class="font-mono">0°</span>
+                            </div>
+                            <input type="range" id="slider-highlightHue" min="0" max="360" step="1" value="0" class="studio-slider hue-slider">
+                        </div>
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-[11px] text-zinc-400">
+                                <span>Saturation</span>
+                                <span id="val-highlightSat" class="font-mono">0</span>
+                            </div>
+                            <input type="range" id="slider-highlightSat" min="0" max="100" step="1" value="0" class="studio-slider">
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </aside>
+    </div>
+
+    <!-- ==================== EXPORT MODAL ==================== -->
+    <div id="exportModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-studio-900 border border-studio-700 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-studio-800 pb-3">
+                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                    <i data-lucide="download" class="w-5 h-5 text-blue-400"></i>
+                    Export Foto Resolusi Penuh
+                </h3>
+                <button id="btnCloseExportModal" class="text-zinc-400 hover:text-white p-1 rounded-lg hover:bg-studio-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3 text-sm">
+                <div>
+                    <label class="block text-xs font-medium text-zinc-400 mb-1">Nama File</label>
+                    <input type="text" id="exportFileName" value="LuminaGrade_Edited" class="w-full bg-studio-850 border border-studio-700 rounded-lg px-3 py-2 text-zinc-100 focus:outline-none focus:border-blue-500 text-xs font-mono">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-zinc-400 mb-1">Format File</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" data-format="image/jpeg" class="export-format-btn active bg-blue-600/20 border-blue-500 text-blue-300 border rounded-lg py-2 px-3 text-xs font-semibold flex items-center justify-center gap-1.5">
+                            JPEG (Kecil & Cepat)
+                        </button>
+                        <button type="button" data-format="image/png" class="export-format-btn bg-studio-850 border-studio-700 text-zinc-400 border rounded-lg py-2 px-3 text-xs font-semibold flex items-center justify-center gap-1.5">
+                            PNG (Lossless)
+                        </button>
+                    </div>
+                </div>
+
+                <div id="jpegQualityWrapper">
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="text-zinc-400">Kualitas JPEG</span>
+                        <span id="exportQualityVal" class="font-mono text-zinc-200">95%</span>
+                    </div>
+                    <input type="range" id="exportQualitySlider" min="50" max="100" value="95" class="studio-slider">
+                </div>
+            </div>
+
+            <div class="pt-2 flex items-center justify-end gap-2 border-t border-studio-800">
+                <button id="btnCancelExport" class="px-4 py-2 rounded-lg bg-studio-800 hover:bg-studio-700 text-xs font-medium text-zinc-300">Batal</button>
+                <button id="btnConfirmExport" class="px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white flex items-center gap-1.5 shadow-lg shadow-blue-600/20">
+                    <i data-lucide="check" class="w-4 h-4"></i>
+                    <span>Unduh Foto</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ==================== JAVASCRIPT ENGINE ==================== -->
+    <script>
+        // Inisialisasi ikon Lucide
+        lucide.createIcons();
+
+        /**
+         * STATE UTAMA APLIKASI
+         */
+        const defaultParams = {
+            temperature: 0,    // -100 to 100
+            tint: 0,           // -100 to 100
+            vibrance: 0,       // -100 to 100
+            saturation: 0,     // -100 to 100
+            exposure: 0,       // -3.00 to +3.00 EV
+            contrast: 0,       // -100 to 100
+            highlights: 0,     // -100 to 100
+            shadows: 0,        // -100 to 100
+            whites: 0,         // -100 to 100
+            blacks: 0,         // -100 to 100
+            clarity: 0,        // -100 to 100
+            fade: 0,           // 0 to 100
+            vignette: 0,       // -100 to 100
+            shadowHue: 0,      // 0 to 360
+            shadowSat: 0,      // 0 to 100
+            highlightHue: 0,   // 0 to 360
+            highlightSat: 0    // 0 to 100
+        };
+
+        let currentParams = { ...defaultParams };
+        let activePresetName = "Custom";
+        let isShowingBefore = false;
+
+        // Gambar & Canvas State
+        let originalImage = null;          // Objek HTMLImageElement asli
+        let previewImageData = null;       // ImageData ukuran preview (maks 1400px untuk performa 60fps)
+        let previewBlurData = null;        // Buffer blur ringan untuk efek Clarity real-time
+        const MAX_PREVIEW_DIM = 1400;
+
+        // Transformasi Viewport (Zoom & Pan)
+        let viewState = {
+            scale: 1,
+            offsetX: 0,
+            offsetY: 0,
+            isDragging: false,
+            startX: 0,
+            startY: 0,
+            isFitted: true
+        };
+
+        // Elemen DOM Utama
+        const canvas = document.getElementById('previewCanvas');
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        const histCanvas = document.getElementById('histogramCanvas');
+        const histCtx = histCanvas.getContext('2d');
+        const viewport = document.getElementById('canvasViewport');
+
+        /**
+         * PRESET BAWAAN STUDIO
+         */
+        const builtinPresets = [
+            {
+                name: "Natural / Netral",
+                tag: "Default",
+                params: { ...defaultParams }
+            },
+            {
+                name: "Cinematic Teal & Orange",
+                tag: "Film",
+                params: {
+                    ...defaultParams,
+                    temperature: 14, tint: -6, contrast: 18, highlights: -28,
+                    shadows: 22, blacks: -12, vibrance: 20, saturation: -5,
+                    clarity: 15, shadowHue: 195, shadowSat: 32, highlightHue: 34, highlightSat: 28
+                }
+            },
+            {
+                name: "Moody Dark Forest",
+                tag: "Moody",
+                params: {
+                    ...defaultParams,
+                    exposure: -0.25, temperature: -8, tint: 8, contrast: 24,
+                    highlights: -35, shadows: -15, blacks: -18, vibrance: -15,
+                    saturation: -22, clarity: 22, fade: 14, vignette: -30,
+                    shadowHue: 165, shadowSat: 18
+                }
+            },
+            {
+                name: "Vintage Kodak Gold",
+                tag: "Retro",
+                params: {
+                    ...defaultParams,
+                    exposure: 0.15, temperature: 26, tint: 6, contrast: -10,
+                    highlights: -20, shadows: 25, whites: -10, blacks: 12,
+                    vibrance: 14, fade: 28, vignette: -20,
+                    shadowHue: 45, shadowSat: 20, highlightHue: 42, highlightSat: 30
+                }
+            },
+            {
+                name: "Warm Golden Hour",
+                tag: "Portrait",
+                params: {
+                    ...defaultParams,
+                    exposure: 0.2, temperature: 32, tint: 10, contrast: 12,
+                    highlights: -22, shadows: 18, vibrance: 25, saturation: 8,
+                    clarity: -8, highlightHue: 38, highlightSat: 26
+                }
+            },
+            {
+                name: "B&W Noir High Contrast",
+                tag: "Monochrome",
+                params: {
+                    ...defaultParams,
+                    contrast: 45, highlights: 15, shadows: -25, whites: 20,
+                    blacks: -22, saturation: -100, clarity: 35, vignette: -35
+                }
+            }
+        ];
+
+        let importedPresets = [];
+
+        /**
+         * SISTEM NOTIFIKASI TOAST
+         */
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const colors = {
+                info: 'bg-studio-800 border-studio-600 text-zinc-100',
+                success: 'bg-emerald-950/90 border-emerald-600/70 text-emerald-200',
+                warning: 'bg-amber-950/90 border-amber-600/70 text-amber-200',
+                error: 'bg-red-950/90 border-red-600/70 text-red-200'
+            };
+            const icons = {
+                info: 'info',
+                success: 'check-circle-2',
+                warning: 'alert-triangle',
+                error: 'x-circle'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border shadow-xl text-xs font-medium backdrop-blur-md transition-all duration-300 translate-y-2 opacity-0 ${colors[type]}`;
+            toast.innerHTML = `<i data-lucide="${icons[type]}" class="w-4 h-4 shrink-0"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        /**
+         * MEMBUAT GAMBAR SAMPLE DEFAULT (LANDSCAPE / PORTRAIT ARTISTIC GRADIENT + GEOMETRY)
+         * Agar aplikasi langsung dapat dicoba tanpa harus upload foto terlebih dahulu
+         */
+        function createDefaultSampleImage() {
+            const offCanvas = document.createElement('canvas');
+            offCanvas.width = 1200;
+            offCanvas.height = 800;
+            const oCtx = offCanvas.getContext('2d');
+
+            // Langit Senja
+            const skyGrad = oCtx.createLinearGradient(0, 0, 0, 520);
+            skyGrad.addColorStop(0, '#1e293b');
+            skyGrad.addColorStop(0.45, '#475569');
+            skyGrad.addColorStop(0.78, '#d97706');
+            skyGrad.addColorStop(1, '#fcd34d');
+            oCtx.fillStyle = skyGrad;
+            oCtx.fillRect(0, 0, 1200, 800);
+
+            // Matahari
+            const sunGrad = oCtx.createRadialGradient(820, 430, 10, 820, 430, 220);
+            sunGrad.addColorStop(0, 'rgba(255, 251, 235, 1)');
+            sunGrad.addColorStop(0.25, 'rgba(253, 224, 71, 0.8)');
+            sunGrad.addColorStop(1, 'rgba(245, 158, 11, 0)');
+            oCtx.fillStyle = sunGrad;
+            oCtx.fillRect(550, 180, 540, 450);
+
+            // Pegunungan Jauh
+            oCtx.fillStyle = '#334155';
+            oCtx.beginPath();
+            oCtx.moveTo(0, 520);
+            oCtx.lineTo(220, 360);
+            oCtx.lineTo(480, 470);
+            oCtx.lineTo(750, 330);
+            oCtx.lineTo(1050, 460);
+            oCtx.lineTo(1200, 390);
+            oCtx.lineTo(1200, 800);
+            oCtx.lineTo(0, 800);
+            oCtx.fill();
+
+            // Bukit Depan & Danau
+            oCtx.fillStyle = '#0f172a';
+            oCtx.beginPath();
+            oCtx.moveTo(0, 560);
+            oCtx.quadraticCurveTo(360, 480, 680, 580);
+            oCtx.quadraticCurveTo(960, 650, 1200, 540);
+            oCtx.lineTo(1200, 800);
+            oCtx.lineTo(0, 800);
+            oCtx.fill();
+
+            // Refleksi Air
+            const waterGrad = oCtx.createLinearGradient(0, 580, 0, 800);
+            waterGrad.addColorStop(0, '#1e293b');
+            waterGrad.addColorStop(1, '#090d16');
+            oCtx.fillStyle = waterGrad;
+            oCtx.fillRect(0, 610, 1200, 190);
+
+            // Garis cahaya di air
+            oCtx.fillStyle = 'rgba(251, 191, 36, 0.35)';
+            for (let i = 0; i < 14; i++) {
+                const w = 160 - i * 8;
+                oCtx.fillRect(820 - w / 2 + Math.sin(i) * 15, 620 + i * 12, w, 4);
+            }
+
+            const img = new Image();
+            img.onload = () => loadImageIntoEditor(img, "Sample_Sunset_Landscape.jpg");
+            img.src = offCanvas.toDataURL('image/jpeg', 0.95);
+        }
+
+        /**
+         * MEMUAT GAMBAR KE DALAM EDITOR & MENYIAPKAN BUFFER PREVIEW
+         */
+        function loadImageIntoEditor(img, fileName = "Untitled.jpg") {
+            originalImage = img;
+            document.getElementById('fileNameDisplay').textContent = fileName;
+            document.getElementById('imageDimText').textContent = `${img.naturalWidth} × ${img.naturalHeight} px`;
+
+            // Hitung ukuran preview optimal agar rendering real-time super cepat
+            let pw = img.naturalWidth;
+            let ph = img.naturalHeight;
+            if (pw > MAX_PREVIEW_DIM || ph > MAX_PREVIEW_DIM) {
+                const ratio = Math.min(MAX_PREVIEW_DIM / pw, MAX_PREVIEW_DIM / ph);
+                pw = Math.round(pw * ratio);
+                ph = Math.round(ph * ratio);
+            }
+
+            canvas.width = pw;
+            canvas.height = ph;
+
+            // Gambar sekali untuk mengambil pixel data mentah
+            ctx.drawImage(img, 0, 0, pw, ph);
+            previewImageData = ctx.getImageData(0, 0, pw, ph);
+
+            // Buat box-blur cepat untuk perhitungan Clarity (local contrast)
+            previewBlurData = computeFastBlur(previewImageData);
+
+            fitCanvasToViewport();
+            requestRender();
+        }
+
+        /**
+         * FAST BOX BLUR UNTUK EFEK CLARITY (LOCAL MICRO-CONTRAST)
+         */
+        function computeFastBlur(imgData) {
+            const w = imgData.width;
+            const h = imgData.height;
+            const src = imgData.data;
+            const out = new Uint8ClampedArray(src.length);
+            const radius = 3;
+
+            for (let y = 0; y < h; y++) {
+                for (let x = 0; x < w; x++) {
+                    let r = 0, g = 0, b = 0, count = 0;
+                    for (let dy = -radius; dy <= radius; dy += 2) {
+                        const ny = y + dy;
+                        if (ny < 0 || ny >= h) continue;
+                        for (let dx = -radius; dx <= radius; dx += 2) {
+                            const nx = x + dx;
+                            if (nx < 0 || nx >= w) continue;
+                            const idx = (ny * w + nx) * 4;
+                            r += src[idx];
+                            g += src[idx + 1];
+                            b += src[idx + 2];
+                            count++;
+                        }
+                    }
+                    const i = (y * w + x) * 4;
+                    out[i] = r / count;
+                    out[i + 1] = g / count;
+                    out[i + 2] = b / count;
+                    out[i + 3] = 255;
+                }
+            }
+            return out;
+        }
+
+        /**
+         * HELPER KONVERSI HSL KE RGB UNTUK SPLIT TONING
+         */
+        function hslToRgb(h, s, l) {
+            h /= 360;
+            s /= 100;
+            l /= 100;
+            let r, g, b;
+            if (s === 0) {
+                r = g = b = l;
+            } else {
+                const hue2rgb = (p, q, t) => {
+                    if (t < 0) t += 1;
+                    if (t > 1) t -= 1;
+                    if (t < 1 / 6) return p + (q - p) * 6 * t;
+                    if (t < 1 / 2) return q;
+                    if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+                    return p;
+                };
+                const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+                const p = 2 * l - q;
+                r = hue2rgb(p, q, h + 1 / 3);
+                g = hue2rgb(p, q, h);
+                b = hue2rgb(p, q, h - 1 / 3);
+            }
+            return [r * 255, g * 255, b * 255];
+        }
+
+        /**
+         * MESIN PEMROSESAN PIKSEL COLOR GRADING INTI
+         * Dijalankan baik untuk Preview Canvas maupun Export Full-Resolution
+         */
+        function processImagePixels(sourceImageData, params, blurBuffer = null) {
+            const width = sourceImageData.width;
+            const height = sourceImageData.height;
+            const src = sourceImageData.data;
+            const output = new ImageData(width, height);
+            const dst = output.data;
+
+            // Pre-compute faktor matematika di luar loop piksel untuk kecepatan tinggi
+            const expMult = Math.pow(2, params.exposure);
+            const contrastFactor = (259 * (params.contrast * 1.2 + 255)) / (255 * (259 - params.contrast * 1.2));
+            
+            const tempAdj = params.temperature * 0.65;
+            const tintAdj = params.tint * 0.55;
+            
+            const highlightsAdj = params.highlights * 0.55;
+            const shadowsAdj = params.shadows * 0.55;
+            const whitesAdj = params.whites * 0.45;
+            const blacksAdj = params.blacks * 0.45;
+            
+            const satMult = 1 + (params.saturation / 100);
+            const vibAmount = params.vibrance / 100;
+            const clarityAmount = params.clarity / 100;
+            const fadeLift = (params.fade / 100) * 42; // Mengangkat titik hitam (matte look)
+            const vigAmount = params.vignette / 100;
+
+            // Pre-compute warna Split Toning
+            const hasShadowTone = params.shadowSat > 0;
+            const shadowRGB = hasShadowTone ? hslToRgb(params.shadowHue, 100, 50) : [0, 0, 0];
+            const shadowStrength = (params.shadowSat / 100) * 0.35;
+
+            const hasHighlightTone = params.highlightSat > 0;
+            const highlightRGB = hasHighlightTone ? hslToRgb(params.highlightHue, 100, 50) : [0, 0, 0];
+            const highlightStrength = (params.highlightSat / 100) * 0.35;
+
+            const halfW = width * 0.5;
+            const halfH = height * 0.5;
+            const maxDistSq = halfW * halfW + halfH * halfH;
+
+            for (let y = 0; y < height; y++) {
+                const dy = y - halfH;
+                const dySq = dy * dy;
+
+                for (let x = 0; x < width; x++) {
+                    const i = (y * width + x) * 4;
+
+                    let r = src[i];
+                    let g = src[i + 1];
+                    let b = src[i + 2];
+
+                    // 1. White Balance (Temperature & Tint)
+                    r += tempAdj + tintAdj * 0.3;
+                    g -= tintAdj * 0.7;
+                    b -= tempAdj - tintAdj * 0.3;
+
+                    // 2. Exposure (EV Stops)
+                    r *= expMult;
+                    g *= expMult;
+                    b *= expMult;
+
+                    // 3. Clarity (Local Micro-Contrast jika blurBuffer tersedia)
+                    if (clarityAmount !== 0 && blurBuffer) {
+                        r += (r - blurBuffer[i]) * clarityAmount * 0.85;
+                        g += (g - blurBuffer[i + 1]) * clarityAmount * 0.85;
+                        b += (b - blurBuffer[i + 2]) * clarityAmount * 0.85;
+                    }
+
+                    // 4. Hitung Luminance (0.0 - 1.0) untuk kurva tonal selektif
+                    const lum = Math.max(0, Math.min(1, (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255));
+
+                    // 5. Highlights, Shadows, Whites, Blacks
+                    const shadowMask = Math.pow(1 - lum, 2.2);
+                    const highlightMask = Math.pow(lum, 2.2);
+                    const blackMask = Math.pow(1 - lum, 4.5);
+                    const whiteMask = Math.pow(lum, 4.5);
+
+                    const toneShift = (shadowsAdj * shadowMask) +
+                                      (highlightsAdj * highlightMask) +
+                                      (blacksAdj * blackMask) +
+                                      (whitesAdj * whiteMask);
+
+                    r += toneShift;
+                    g += toneShift;
+                    b += toneShift;
+
+                    // 6. Contrast
+                    if (params.contrast !== 0) {
+                        r = contrastFactor * (r - 128) + 128;
+                        g = contrastFactor * (g - 128) + 128;
+                        b = contrastFactor * (b - 128) + 128;
+                    }
+
+                    // 7. Split Toning / Color Grading (Shadows & Highlights)
+                    if (hasShadowTone) {
+                        const sWeight = shadowMask * shadowStrength;
+                        r = r * (1 - sWeight) + shadowRGB[0] * sWeight;
+                        g = g * (1 - sWeight) + shadowRGB[1] * sWeight;
+                        b = b * (1 - sWeight) + shadowRGB[2] * sWeight;
+                    }
+                    if (hasHighlightTone) {
+                        const hWeight = highlightMask * highlightStrength;
+                        r = r * (1 - hWeight) + highlightRGB[0] * hWeight;
+                        g = g * (1 - hWeight) + highlightRGB[1] * hWeight;
+                        b = b * (1 - hWeight) + highlightRGB[2] * hWeight;
+                    }
+
+                    // 8. Vibrance (Smart Saturation: melindungi warna kulit & warna yang sudah jenuh)
+                    if (vibAmount !== 0) {
+                        const maxC = Math.max(r, g, b);
+                        const minC = Math.min(r, g, b);
+                        const curSat = maxC > 0 ? (maxC - minC) / maxC : 0;
+                        const vibScale = 1 + vibAmount * (1 - curSat);
+                        const gray = 0.299 * r + 0.587 * g + 0.114 * b;
+                        r = gray + (r - gray) * vibScale;
+                        g = gray + (g - gray) * vibScale;
+                        b = gray + (b - gray) * vibScale;
+                    }
+
+                    // 9. Saturation Global
+                    if (params.saturation !== 0) {
+                        const gray = 0.299 * r + 0.587 * g + 0.114 * b;
+                        r = gray + (r - gray) * satMult;
+                        g = gray + (g - gray) * satMult;
+                        b = gray + (b - gray) * satMult;
+                    }
+
+                    // 10. Film Fade (Tone Curve Black Point Lift)
+                    if (fadeLift > 0) {
+                        const compress = (255 - fadeLift) / 255;
+                        r = r * compress + fadeLift;
+                        g = g * compress + fadeLift;
+                        b = b * compress + fadeLift;
+                    }
+
+                    // 11. Vignette Radial
+                    if (vigAmount !== 0) {
+                        const dx = x - halfW;
+                        const distRatio = (dx * dx + dySq) / maxDistSq;
+                        const vigFactor = 1 + vigAmount * Math.pow(distRatio, 1.35) * 0.85;
+                        r *= vigFactor;
+                        g *= vigFactor;
+                        b *= vigFactor;
+                    }
+
+                    // Clamp nilai akhir ke [0, 255]
+                    dst[i]     = r < 0 ? 0 : (r > 255 ? 255 : r);
+                    dst[i + 1] = g < 0 ? 0 : (g > 255 ? 255 : g);
+                    dst[i + 2] = b < 0 ? 0 : (b > 255 ? 255 : b);
+                    dst[i + 3] = src[i + 3];
+                }
+            }
+
+            return output;
+        }
+
+        /**
+         * RENDER LOOP DENGAN REQUESTANIMATIONFRAME
+         */
+        let renderScheduled = false;
+        function requestRender() {
+            if (!renderScheduled && previewImageData) {
+                renderScheduled = true;
+                requestAnimationFrame(() => {
+                    renderPreview();
+                    renderScheduled = false;
+                });
+            }
+        }
+
+        function renderPreview() {
+            if (!previewImageData) return;
+            const t0 = performance.now();
+
+            if (isShowingBefore) {
+                ctx.putImageData(previewImageData, 0, 0);
+                updateHistogram(previewImageData.data);
+            } else {
+                const processed = processImagePixels(previewImageData, currentParams, previewBlurData);
+                ctx.putImageData(processed, 0, 0);
+                updateHistogram(processed.data);
+            }
+
+            const t1 = performance.now();
+            document.getElementById('renderTimeText').textContent = `${Math.round(t1 - t0)} ms`;
+        }
+
+        /**
+         * MENGGAMBAR HISTOGRAM RGB REAL-TIME
+         */
+        function updateHistogram(pixelData) {
+            const w = histCanvas.width = histCanvas.clientWidth || 280;
+            const h = histCanvas.height = histCanvas.clientHeight || 64;
+
+            const rHist = new Uint32Array(256);
+            const gHist = new Uint32Array(256);
+            const bHist = new Uint32Array(256);
+
+            // Sampling setiap 4 piksel agar histogram tetap 60fps
+            for (let i = 0; i < pixelData.length; i += 16) {
+                rHist[pixelData[i]]++;
+                gHist[pixelData[i + 1]]++;
+                bHist[pixelData[i + 2]]++;
+            }
+
+            let maxVal = 1;
+            for (let i = 4; i < 252; i++) {
+                if (rHist[i] > maxVal) maxVal = rHist[i];
+                if (gHist[i] > maxVal) maxVal = gHist[i];
+                if (bHist[i] > maxVal) maxVal = bHist[i];
+            }
+
+            histCtx.clearRect(0, 0, w, h);
+            histCtx.globalCompositeOperation = 'screen';
+
+            const drawChannel = (hist, color) => {
+                histCtx.fillStyle = color;
+                histCtx.beginPath();
+                histCtx.moveTo(0, h);
+                for (let i = 0; i < 256; i++) {
+                    const x = (i / 255) * w;
+                    const val = Math.min(1, hist[i] / maxVal);
+                    const y = h - val * (h - 4);
+                    histCtx.lineTo(x, y);
+                }
+                histCtx.lineTo(w, h);
+                histCtx.closePath();
+                histCtx.fill();
+            };
+
+            drawChannel(rHist, 'rgba(239, 68, 68, 0.65)');
+            drawChannel(gHist, 'rgba(34, 197, 94, 0.65)');
+            drawChannel(bHist, 'rgba(59, 130, 246, 0.65)');
+            histCtx.globalCompositeOperation = 'source-over';
+        }
+
+        /**
+         * SINKRONISASI SLIDER & TAMPILAN NILAI
+         */
+        function syncSlidersToUI() {
+            Object.keys(defaultParams).forEach(key => {
+                const slider = document.getElementById(`slider-${key}`);
+                const label = document.getElementById(`val-${key}`);
+                if (!slider || !label) return;
+
+                const val = currentParams[key];
+                slider.value = val;
+
+                if (key === 'exposure') {
+                    label.textContent = (val > 0 ? '+' : '') + Number(val).toFixed(2);
+                } else if (key === 'shadowHue' || key === 'highlightHue') {
+                    label.textContent = `${Math.round(val)}°`;
+                } else {
+                    label.textContent = (val > 0 && key !== 'fade' && key !== 'shadowSat' && key !== 'highlightSat' ? '+' : '') + Math.round(val);
+                }
+            });
+
+            // Update indikator warna Split Toning
+            const sDot = document.getElementById('shadowColorDot');
+            const hDot = document.getElementById('highlightColorDot');
+            sDot.style.backgroundColor = currentParams.shadowSat > 0 ? `hsla(${currentParams.shadowHue}, 85%, 55%, ${0.3 + currentParams.shadowSat/140})` : 'transparent';
+            hDot.style.backgroundColor = currentParams.highlightSat > 0 ? `hsla(${currentParams.highlightHue}, 85%, 55%, ${0.3 + currentParams.highlightSat/140})` : 'transparent';
+
+            document.getElementById('activePresetLabel').textContent = activePresetName;
+        }
+
+        function bindSliderEvents() {
+            Object.keys(defaultParams).forEach(key => {
+                const slider = document.getElementById(`slider-${key}`);
+                if (!slider) return;
+
+                slider.addEventListener('input', (e) => {
+                    currentParams[key] = parseFloat(e.target.value);
+                    activePresetName = "Custom (Edited)";
+                    syncSlidersToUI();
+                    requestRender();
+                });
+            });
+        }
+
+        function resetParam(key) {
+            currentParams[key] = defaultParams[key];
+            syncSlidersToUI();
+            requestRender();
+        }
+
+        function resetSection(keys) {
+            keys.forEach(k => currentParams[k] = defaultParams[k]);
+            syncSlidersToUI();
+            requestRender();
+        }
+
+        function applyPreset(preset) {
+            currentParams = { ...defaultParams, ...preset.params };
+            activePresetName = preset.name;
+            syncSlidersToUI();
+            renderPresetLists();
+            requestRender();
+            showToast(`Preset "${preset.name}" diterapkan`, 'success');
+        }
+
+        /**
+         * PARSER LIGHTROOM PRESET (.XMP & .DNG)
+         * Membaca tag XML Adobe Camera Raw (crs:*) baik dari file teks .XMP
+         * maupun mengekstrak paket XMP yang tertanam di dalam biner file .DNG!
+         */
+        async function handlePresetFiles(fileList) {
+            for (const file of fileList) {
+                try {
+                    const buffer = await file.arrayBuffer();
+                    const parsedParams = parseXmpOrDngBuffer(buffer, file.name);
+
+                    if (parsedParams) {
+                        const cleanName = file.name.replace(/\.(xmp|dng|xml)$/i, '');
+                        const extBadge = file.name.split('.').pop().toUpperCase();
+                        
+                        const newPreset = {
+                            name: cleanName,
+                            tag: extBadge,
+                            params: parsedParams
+                        };
+
+                        // Hindari duplikat nama, timpa jika sama
+                        const existingIdx = importedPresets.findIndex(p => p.name === cleanName);
+                        if (existingIdx >= 0) {
+                            importedPresets[existingIdx] = newPreset;
+                        } else {
+                            importedPresets.unshift(newPreset);
+                        }
+
+                        renderPresetLists();
+                        applyPreset(newPreset);
+                    } else {
+                        showToast(`Metadata preset Lightroom tidak ditemukan pada "${file.name}"`, 'warning');
+                    }
+                } catch (err) {
+                    console.error(err);
+                    showToast(`Gagal membaca file preset: ${file.name}`, 'error');
+                }
+            }
+        }
+
+        function parseXmpOrDngBuffer(arrayBuffer, fileName) {
+            // Decode biner menggunakan latin1 / utf-8 untuk mencari blok <x:xmpmeta> atau <rdf:RDF>
+            const decoder = new TextDecoder('utf-8', { fatal: false });
+            const rawText = decoder.decode(arrayBuffer);
+
+            // Ekstrak blok XMP dari dalam DNG atau file XMP utuh
+            const xmpMatch = rawText.match(/<x:xmpmeta[\s\S]*?<\/x:xmpmeta>/i) || rawText.match(/<rdf:RDF[\s\S]*?<\/rdf:RDF>/i);
+            const targetXml = xmpMatch ? xmpMatch[0] : rawText;
+
+            // Helper membaca atribut maupun child tag XML crs:*
+            const getCrsValue = (tagNames) => {
+                for (const tag of tagNames) {
+                    // Format atribut: crs:Exposure2012="+0.45"
+                    const attrRegex = new RegExp(`crs:${tag}\\s*=\\s*["']([^"']+)["']`, 'i');
+                    const attrMatch = targetXml.match(attrRegex);
+                    if (attrMatch && !isNaN(parseFloat(attrMatch[1]))) {
+                        return parseFloat(attrMatch[1]);
+                    }
+                    // Format elemen: <crs:Exposure2012>+0.45</crs:Exposure2012>
+                    const elemRegex = new RegExp(`<crs:${tag}>\\s*([^<]+)\\s*<\\/crs:${tag}>`, 'i');
+                    const elemMatch = targetXml.match(elemRegex);
+                    if (elemMatch && !isNaN(parseFloat(elemMatch[1]))) {
+                        return parseFloat(elemMatch[1]);
+                    }
+                }
+                return null;
+            };
+
+            const extracted = { ...defaultParams };
+            let foundAny = false;
+
+            const mapField = (crsKeys, paramKey, transformFn = (v) => v) => {
+                const val = getCrsValue(crsKeys);
+                if (val !== null) {
+                    extracted[paramKey] = transformFn(val);
+                    foundAny = true;
+                }
+            };
+
+            // Pemetaan Parameter Standar Lightroom / Adobe Camera Raw
+            mapField(['Exposure2012', 'Exposure'], 'exposure', v => Math.max(-3, Math.min(3, v)));
+            mapField(['Contrast2012', 'Contrast'], 'contrast', v => Math.max(-100, Math.min(100, v)));
+            mapField(['Highlights2012', 'HighlightRecovery'], 'highlights', v => Math.max(-100, Math.min(100, v)));
+            mapField(['Shadows2012', 'FillLight'], 'shadows', v => Math.max(-100, Math.min(100, v)));
+            mapField(['Whites2012'], 'whites', v => Math.max(-100, Math.min(100, v)));
+            mapField(['Blacks2012', 'Blacks'], 'blacks', v => Math.max(-100, Math.min(100, v)));
+            mapField(['Vibrance'], 'vibrance', v => Math.max(-100, Math.min(100, v)));
+            mapField(['Saturation'], 'saturation', v => Math.max(-100, Math.min(100, v)));
+            mapField(['Clarity2012', 'Clarity', 'Texture'], 'clarity', v => Math.max(-100, Math.min(100, v)));
+            mapField(['PostCropVignetteAmount', 'VignetteAmount'], 'vignette', v => Math.max(-100, Math.min(100, v)));
+
+            // Temperature di XMP bisa berupa offset (-100..100) atau Kelvin (2000..50000)
+            const rawTemp = getCrsValue(['Temperature', 'IncrementalTemperature']);
+            if (rawTemp !== null) {
+                foundAny = true;
+                if (rawTemp > 1000) {
+                    // Konversi Kelvin (asumsi netral 5500K) ke skala -100..100
+                    extracted.temperature = Math.max(-100, Math.min(100, Math.round((rawTemp - 5500) / 45)));
+                } else {
+                    extracted.temperature = Math.max(-100, Math.min(100, rawTemp));
+                }
+            }
+
+            mapField(['Tint', 'IncrementalTint'], 'tint', v => Math.max(-100, Math.min(100, v)));
+
+            // Split Toning / Color Grading
+            mapField(['SplitToningShadowHue', 'ColorGradeShadowHue'], 'shadowHue', v => ((v % 360) + 360) % 360);
+            mapField(['SplitToningShadowSaturation', 'ColorGradeShadowSat'], 'shadowSat', v => Math.max(0, Math.min(100, v)));
+            mapField(['SplitToningHighlightHue', 'ColorGradeHighlightHue'], 'highlightHue', v => ((v % 360) + 360) % 360);
+            mapField(['SplitToningHighlightSaturation', 'ColorGradeHighlightSat'], 'highlightSat', v => Math.max(0, Math.min(100, v)));
+
+            // Deteksi Kurva Fade (ToneCurvePV2012 titik pertama > 0)
+            const curveMatch = targetXml.match(/<crs:ToneCurvePV2012>[\s\S]*?<rdf:li>\s*0\s*,\s*(\d+)\s*<\/rdf:li>/i);
+            if (curveMatch) {
+                const blackLift = parseInt(curveMatch[1], 10);
+                if (blackLift > 0) {
+                    extracted.fade = Math.min(100, Math.round((blackLift / 60) * 100));
+                    foundAny = true;
+                }
+            }
+
+            return foundAny ? extracted : null;
+        }
+
+        /**
+         * EXPORT PENGATURAN SAAT INI KE FILE .XMP LIGHTROOM
+         */
+        function exportCurrentToXmp() {
+            const p = currentParams;
+            const fadeY = Math.round((p.fade / 100) * 55);
+            const xmpContent = `<?xpacket begin="﻿" id="W5M0MpCehiHzreSzNTczkc9d"?>
+<x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="LuminaGrade Pro Color Engine">
+ <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+  <rdf:Description rdf:about=""
+    xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/"
+    crs:PresetType="Normal"
+    crs:Version="15.0"
+    crs:ProcessVersion="11.0"
+    crs:IncrementalTemperature="${Math.round(p.temperature)}"
+    crs:IncrementalTint="${Math.round(p.tint)}"
+    crs:Exposure2012="${p.exposure.toFixed(2)}"
+    crs:Contrast2012="${Math.round(p.contrast)}"
+    crs:Highlights2012="${Math.round(p.highlights)}"
+    crs:Shadows2012="${Math.round(p.shadows)}"
+    crs:Whites2012="${Math.round(p.whites)}"
+    crs:Blacks2012="${Math.round(p.blacks)}"
+    crs:Clarity2012="${Math.round(p.clarity)}"
+    crs:Vibrance="${Math.round(p.vibrance)}"
+    crs:Saturation="${Math.round(p.saturation)}"
+    crs:SplitToningShadowHue="${Math.round(p.shadowHue)}"
+    crs:SplitToningShadowSaturation="${Math.round(p.shadowSat)}"
+    crs:SplitToningHighlightHue="${Math.round(p.highlightHue)}"
+    crs:SplitToningHighlightSaturation="${Math.round(p.highlightSat)}"
+    crs:PostCropVignetteAmount="${Math.round(p.vignette)}"
+    crs:HasSettings="True">
+   <crs:ToneCurvePV2012>
+    <rdf:Seq>
+     <rdf:li>0, ${fadeY}</rdf:li>
+     <rdf:li>255, 255</rdf:li>
+    </rdf:Seq>
+   </crs:ToneCurvePV2012>
+  </rdf:Description>
+ </rdf:RDF>
+</x:xmpmeta>
+<?xpacket end="w"?>`;
+
+            const blob = new Blob([xmpContent], { type: 'application/rdf+xml;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `LuminaGrade_Preset_${Date.now()}.xmp`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('File preset .XMP Lightroom berhasil diunduh!', 'success');
+        }
+
+        /**
+         * RENDER DAFTAR PRESET DI SIDEBAR KIRI
+         */
+        function renderPresetLists() {
+            const builtinEl = document.getElementById('builtinPresetsList');
+            const importedSection = document.getElementById('importedPresetsSection');
+            const importedEl = document.getElementById('importedPresetsList');
+            const countBadge = document.getElementById('importedCountBadge');
+
+            const createPresetCard = (preset) => {
+                const isActive = activePresetName === preset.name;
+                const btn = document.createElement('button');
+                btn.className = `w-full text-left px-3 py-2 rounded-lg border text-xs flex items-center justify-between transition ${
+                    isActive 
+                    ? 'bg-blue-600/20 border-blue-500/80 text-white font-medium shadow-sm' 
+                    : 'bg-studio-850/80 hover:bg-studio-800 border-studio-800 text-zinc-300'
+                }`;
+                btn.innerHTML = `
+                    <span class="truncate pr-2">${preset.name}</span>
+                    <span class="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded shrink-0 ${
+                        preset.tag === 'DNG' ? 'bg-amber-500/20 text-amber-300' :
+                        preset.tag === 'XMP' ? 'bg-emerald-500/20 text-emerald-300' :
+                        'bg-studio-700 text-zinc-400'
+                    }">${preset.tag}</span>
+                `;
+                btn.onclick = () => applyPreset(preset);
+                return btn;
+            };
+
+            builtinEl.innerHTML = '';
+            builtinPresets.forEach(p => builtinEl.appendChild(createPresetCard(p)));
+
+            if (importedPresets.length > 0) {
+                importedSection.classList.remove('hidden');
+                countBadge.textContent = importedPresets.length;
+                importedEl.innerHTML = '';
+                importedPresets.forEach(p => importedEl.appendChild(createPresetCard(p)));
+            } else {
+                importedSection.classList.add('hidden');
+            }
+        }
+
+        /**
+         * ZOOM, PAN & FIT VIEWPORT INTERAKTIF
+         */
+        function updateCanvasTransform() {
+            canvas.style.transform = `translate(${viewState.offsetX}px, ${viewState.offsetY}px) scale(${viewState.scale})`;
+            const pct = viewState.isFitted ? 'Fit' : `${Math.round(viewState.scale * 100)}%`;
+            document.getElementById('zoomLevelText').textContent = pct;
+            document.getElementById('zoomLevelTextMob').textContent = pct;
+        }
+
+        function fitCanvasToViewport() {
+            if (!canvas.width || !canvas.height) return;
+            const vw = viewport.clientWidth - 32;
+            const vh = viewport.clientHeight - 32;
+            const scale = Math.min(vw / canvas.width, vh / canvas.height, 1);
+            viewState.scale = scale;
+            viewState.offsetX = 0;
+            viewState.offsetY = 0;
+            viewState.isFitted = true;
+            updateCanvasTransform();
+        }
+
+        function adjustZoom(delta) {
+            viewState.isFitted = false;
+            viewState.scale = Math.max(0.1, Math.min(4, viewState.scale + delta));
+            updateCanvasTransform();
+        }
+
+        // Mouse & Touch Pan di Viewport
+        viewport.addEventListener('mousedown', (e) => {
+            if (e.button !== 0) return;
+            viewState.isDragging = true;
+            viewState.startX = e.clientX - viewState.offsetX;
+            viewState.startY = e.clientY - viewState.offsetY;
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!viewState.isDragging) return;
+            viewState.offsetX = e.clientX - viewState.startX;
+            viewState.offsetY = e.clientY - viewState.startY;
+            updateCanvasTransform();
+        });
+
+        window.addEventListener('mouseup', () => {
+            viewState.isDragging = false;
+        });
+
+        // Scroll Wheel Zoom
+        viewport.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const delta = e.deltaY < 0 ? 0.12 : -0.12;
+            adjustZoom(delta);
+        }, { passive: false });
+
+        // Tombol Zoom Desktop & Mobile
+        document.getElementById('btnZoomIn').onclick = () => adjustZoom(0.2);
+        document.getElementById('btnZoomOut').onclick = () => adjustZoom(-0.2);
+        document.getElementById('btnZoomReset').onclick = fitCanvasToViewport;
+        document.getElementById('btnZoomInMob').onclick = () => adjustZoom(0.2);
+        document.getElementById('btnZoomOutMob').onclick = () => adjustZoom(-0.2);
+        document.getElementById('btnZoomResetMob').onclick = fitCanvasToViewport;
+
+        window.addEventListener('resize', () => {
+            if (viewState.isFitted) fitCanvasToViewport();
+        });
+
+        /**
+         * TOMBOL TAHAN BEFORE / AFTER (MOUSE & TOUCH)
+         */
+        function setupBeforeAfterButton(btnId) {
+            const btn = document.getElementById(btnId);
+            const badge = document.getElementById('beforeBadge');
+
+            const showOriginal = (e) => {
+                e.preventDefault();
+                isShowingBefore = true;
+                badge.classList.remove('hidden');
+                requestRender();
+            };
+
+            const showEdited = () => {
+                if (!isShowingBefore) return;
+                isShowingBefore = false;
+                badge.classList.add('hidden');
+                requestRender();
+            };
+
+            btn.addEventListener('mousedown', showOriginal);
+            btn.addEventListener('touchstart', showOriginal, { passive: false });
+            window.addEventListener('mouseup', showEdited);
+            window.addEventListener('touchend', showEdited);
+        }
+
+        setupBeforeAfterButton('btnBeforeAfter');
+        setupBeforeAfterButton('btnBeforeAfterMob');
+
+        /**
+         * UPLOAD FOTO & DRAG-AND-DROP GLOBAL
+         */
+        function handleImageFile(file) {
+            if (!file || !file.type.startsWith('image/')) {
+                showToast('Harap pilih file gambar (JPG, PNG, WebP)', 'error');
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    loadImageIntoEditor(img, file.name);
+                    document.getElementById('exportFileName').value = file.name.replace(/\.[^/.]+$/, "") + "_Graded";
+                    showToast(`Foto "${file.name}" berhasil dimuat`, 'success');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        document.getElementById('imageInput').addEventListener('change', (e) => {
+            if (e.target.files[0]) handleImageFile(e.target.files[0]);
+            e.target.value = '';
+        });
+
+        document.getElementById('presetInput').addEventListener('change', (e) => {
+            if (e.target.files.length > 0) handlePresetFiles(e.target.files);
+            e.target.value = '';
+        });
+
+        // Global Drag & Drop Support (mendukung Foto sekaligus File Preset .XMP / .DNG)
+        const dropOverlay = document.getElementById('imageDropOverlay');
+        window.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropOverlay.classList.remove('hidden');
+        });
+        window.addEventListener('dragleave', (e) => {
+            if (e.relatedTarget === null) dropOverlay.classList.add('hidden');
+        });
+        window.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropOverlay.classList.add('hidden');
+            const files = Array.from(e.dataTransfer.files);
+            if (!files.length) return;
+
+            const presetFiles = files.filter(f => /\.(xmp|dng|xml)$/i.test(f.name));
+            const imageFiles = files.filter(f => f.type.startsWith('image/'));
+
+            if (imageFiles.length > 0) handleImageFile(imageFiles[0]);
+            if (presetFiles.length > 0) handlePresetFiles(presetFiles);
+        });
+
+        /**
+         * RESET ALL & EXPORT XMP
+         */
+        document.getElementById('btnResetAll').onclick = () => {
+            currentParams = { ...defaultParams };
+            activePresetName = "Natural / Netral";
+            syncSlidersToUI();
+            renderPresetLists();
+            requestRender();
+            showToast('Semua pengaturan dikembalikan ke awal', 'info');
+        };
+
+        document.getElementById('btnExportXmp').onclick = exportCurrentToXmp;
+
+        /**
+         * EXPORT FOTO FULL-RESOLUTION MODAL LOGIC
+         */
+        let selectedExportFormat = 'image/jpeg';
+        const exportModal = document.getElementById('exportModal');
+
+        document.getElementById('btnOpenExportModal').onclick = () => exportModal.classList.remove('hidden');
+        document.getElementById('btnCloseExportModal').onclick = () => exportModal.classList.add('hidden');
+        document.getElementById('btnCancelExport').onclick = () => exportModal.classList.add('hidden');
+
+        document.querySelectorAll('.export-format-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.export-format-btn').forEach(b => {
+                    b.classList.remove('active', 'bg-blue-600/20', 'border-blue-500', 'text-blue-300');
+                    b.classList.add('bg-studio-850', 'border-studio-700', 'text-zinc-400');
+                });
+                btn.classList.add('active', 'bg-blue-600/20', 'border-blue-500', 'text-blue-300');
+                btn.classList.remove('bg-studio-850', 'border-studio-700', 'text-zinc-400');
+
+                selectedExportFormat = btn.dataset.format;
+                document.getElementById('jpegQualityWrapper').style.display = selectedExportFormat === 'image/jpeg' ? 'block' : 'none';
+            });
+        });
+
+        document.getElementById('exportQualitySlider').addEventListener('input', (e) => {
+            document.getElementById('exportQualityVal').textContent = `${e.target.value}%`;
+        });
+
+        document.getElementById('btnConfirmExport').onclick = () => {
+            if (!originalImage) return;
+            const confirmBtn = document.getElementById('btnConfirmExport');
+            confirmBtn.disabled = true;
+            confirmBtn.innerHTML = `<span>Memproses...</span>`;
+
+            setTimeout(() => {
+                try {
+                    // Render pada ukuran resolusi asli penuh
+                    const fullCanvas = document.createElement('canvas');
+                    fullCanvas.width = originalImage.naturalWidth;
+                    fullCanvas.height = originalImage.naturalHeight;
+                    const fCtx = fullCanvas.getContext('2d');
+                    fCtx.drawImage(originalImage, 0, 0);
+
+                    const fullImgData = fCtx.getImageData(0, 0, fullCanvas.width, fullCanvas.height);
+                    const blurBuf = currentParams.clarity !== 0 ? computeFastBlur(fullImgData) : null;
+                    const gradedData = processImagePixels(fullImgData, currentParams, blurBuf);
+                    fCtx.putImageData(gradedData, 0, 0);
+
+                    const quality = parseInt(document.getElementById('exportQualitySlider').value, 10) / 100;
+                    const ext = selectedExportFormat === 'image/png' ? 'png' : 'jpg';
+                    const fileName = (document.getElementById('exportFileName').value.trim() || 'LuminaGrade_Photo') + `.${ext}`;
+
+                    fullCanvas.toBlob((blob) => {
+                        const url = URL.createObjectURL(blob);
+                        const link = document.createElement('a');
+                        link.href = url;
+                        link.download = fileName;
+                        link.click();
+                        URL.revokeObjectURL(url);
+
+                        exportModal.classList.add('hidden');
+                        showToast(`Foto "${fileName}" berhasil diunduh!`, 'success');
+                    }, selectedExportFormat, quality);
+                } catch (err) {
+                    console.error(err);
+                    showToast('Terjadi kesalahan saat mengekspor gambar', 'error');
+                } finally {
+                    confirmBtn.disabled = false;
+                    confirmBtn.innerHTML = `<i data-lucide="check" class="w-4 h-4"></i><span>Unduh Foto</span>`;
+                    lucide.createIcons();
+                }
+            }, 50);
+        };
+
+        /**
+         * INISIALISASI SAAT HALAMAN DIMUAT
+         */
+        window.addEventListener('DOMContentLoaded', () => {
+            bindSliderEvents();
+            syncSlidersToUI();
+            renderPresetLists();
+            createDefaultSampleImage();
+        });
+    </script>
+</body>
+</html>
