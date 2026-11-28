@@ -49,46 +49,46 @@
         ::-webkit-scrollbar-track {
             background: #121215;
         }
-        ::-webkit-scrollbar-thumb {
-            background: #2e2e36;
-            border-radius: 9999px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #4b4b57;
-        }
-
-        /* Custom Slider Styling */
+        /* Custom Slider Styling (Thumb-Friendly untuk Mobile & Presisi di Desktop) */
         input[type="range"].studio-slider {
             -webkit-appearance: none;
             appearance: none;
             width: 100%;
-            height: 4px;
+            height: 6px;
             background: #2e2e36;
-            border-radius: 4px;
+            border-radius: 9999px;
             outline: none;
             cursor: pointer;
+            touch-action: pan-y;
             transition: background 0.15s;
         }
         input[type="range"].studio-slider::-webkit-slider-thumb {
             -webkit-appearance: none;
             appearance: none;
-            width: 13px;
-            height: 13px;
+            width: 24px;
+            height: 24px;
             border-radius: 50%;
-            background: #e4e4e7;
-            border: 2px solid #121215;
-            box-shadow: 0 0 0 1px #52525b;
+            background: #f4f4f5;
+            border: 3px solid #121215;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6), 0 0 0 1.5px #52525b;
             cursor: pointer;
             transition: transform 0.1s, background-color 0.15s;
         }
-        input[type="range"].studio-slider::-webkit-slider-thumb:hover {
-            transform: scale(1.2);
-            background: #3b82f6;
-            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.4);
+        @media (min-width: 768px) {
+            input[type="range"].studio-slider {
+                height: 4px;
+            }
+            input[type="range"].studio-slider::-webkit-slider-thumb {
+                width: 15px;
+                height: 15px;
+                border-width: 2px;
+            }
         }
+        input[type="range"].studio-slider::-webkit-slider-thumb:hover,
         input[type="range"].studio-slider:active::-webkit-slider-thumb {
             transform: scale(1.15);
-            background: #60a5fa;
+            background: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.35);
         }
 
         /* Gradien khusus slider Temperature & Tint */
@@ -118,28 +118,40 @@
             user-select: none;
             -webkit-user-select: none;
         }
+
+        /* Sembunyikan scrollbar horizontal pada tab & preset bar mobile namun tetap bisa digeser */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Safe area untuk layar HP modern (notch / home indicator) */
+        .pb-safe {
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+        }
     </style>
 </head>
-<body class="bg-studio-950 text-zinc-200 font-sans antialiased h-screen flex flex-col overflow-hidden no-select">
+<body class="bg-studio-950 text-zinc-200 font-sans antialiased h-[100dvh] flex flex-col overflow-hidden no-select">
 
     <!-- ==================== HEADER / TOP TOOLBAR ==================== -->
-    <header class="h-14 bg-studio-900 border-b border-studio-700/80 px-3 sm:px-5 flex items-center justify-between shrink-0 z-20">
+    <header class="h-12 md:h-14 bg-studio-900 border-b border-studio-700/80 px-3 sm:px-5 flex items-center justify-between shrink-0 z-20">
         <!-- Brand & File Info -->
-        <div class="flex items-center gap-3">
-            <div class="flex items-center gap-2">
-                <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/20">
-                    <i data-lucide="aperture" class="w-5 h-5 text-white"></i>
-                </div>
-                <div>
-                    <h1 class="text-sm font-bold tracking-tight text-white flex items-center gap-1.5">
-                        LuminaGrade <span class="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-400 border border-blue-500/30">PRO</span>
-                    </h1>
-                    <p id="fileNameDisplay" class="text-[11px] text-zinc-400 truncate max-w-[140px] sm:max-w-[220px]">Sample_Portrait.jpg</p>
-                </div>
+        <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-7 h-7 md:w-8 md:h-8 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/20 shrink-0">
+                <i data-lucide="aperture" class="w-4 h-4 md:w-5 md:h-5 text-white"></i>
+            </div>
+            <div class="min-w-0">
+                <h1 class="text-xs md:text-sm font-bold tracking-tight text-white flex items-center gap-1.5">
+                    LuminaGrade <span class="text-[9px] md:text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-400 border border-blue-500/30">PRO</span>
+                </h1>
+                <p id="fileNameDisplay" class="text-[10px] md:text-[11px] text-zinc-400 truncate max-w-[115px] sm:max-w-[220px]">Sample_Sunset.jpg</p>
             </div>
         </div>
 
-        <!-- Center Quick Actions (Zoom & Before/After) -->
+        <!-- Center Quick Actions (Zoom & Before/After untuk Desktop) -->
         <div class="hidden md:flex items-center gap-1.5 bg-studio-850 p-1 rounded-lg border border-studio-700/60">
             <button id="btnZoomOut" title="Perkecil (Zoom Out)" class="p-1.5 rounded hover:bg-studio-700 text-zinc-300 transition">
                 <i data-lucide="zoom-out" class="w-4 h-4"></i>
@@ -159,127 +171,121 @@
         </div>
 
         <!-- Right Actions (Upload, Reset All, Export) -->
-        <div class="flex items-center gap-2">
-            <!-- Input File Gambar Tersembunyi -->
+        <div class="flex items-center gap-1.5 md:gap-2 shrink-0">
             <input type="file" id="imageInput" accept="image/jpeg, image/png, image/webp" class="hidden">
             
-            <button onclick="document.getElementById('imageInput').click()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-studio-800 hover:bg-studio-700 border border-studio-600/80 text-xs font-medium text-zinc-200 transition">
-                <i data-lucide="image-plus" class="w-4 h-4 text-blue-400"></i>
-                <span class="hidden sm:inline">Buka Foto</span>
+            <button onclick="document.getElementById('imageInput').click()" class="flex items-center gap-1.5 px-2.5 md:px-3 py-1.5 rounded-lg bg-studio-800 hover:bg-studio-700 active:bg-studio-600 border border-studio-600/80 text-xs font-medium text-zinc-200 transition">
+                <i data-lucide="image-plus" class="w-3.5 h-3.5 md:w-4 md:h-4 text-blue-400"></i>
+                <span>Foto</span>
             </button>
 
-            <button id="btnResetAll" title="Kembalikan Semua Pengaturan" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-studio-800 hover:bg-red-950/50 hover:border-red-800/60 hover:text-red-300 border border-studio-700 text-xs font-medium text-zinc-400 transition">
+            <button id="btnResetAll" title="Kembalikan Semua Pengaturan" class="flex items-center gap-1 p-1.5 md:px-2.5 md:py-1.5 rounded-lg bg-studio-800 hover:bg-red-950/50 hover:border-red-800/60 hover:text-red-300 border border-studio-700 text-xs font-medium text-zinc-400 transition">
                 <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
                 <span class="hidden lg:inline">Reset</span>
             </button>
 
-            <button id="btnOpenExportModal" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white shadow-md shadow-blue-600/20 transition">
-                <i data-lucide="download" class="w-4 h-4"></i>
-                <span>Export</span>
+            <button id="btnOpenExportModal" class="flex items-center gap-1.5 px-3 md:px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-xs font-semibold text-white shadow-md shadow-blue-600/20 transition">
+                <i data-lucide="download" class="w-3.5 h-3.5 md:w-4 md:h-4"></i>
+                <span>Simpan</span>
             </button>
         </div>
     </header>
 
     <!-- ==================== MAIN WORKSPACE ==================== -->
-    <div class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+    <div class="flex-1 flex flex-col md:flex-row overflow-hidden">
         
-        <!-- LEFT PANEL: PRESETS & LIGHTROOM (.XMP / .DNG) IMPORTER -->
-        <aside class="w-full lg:w-72 bg-studio-900 border-b lg:border-b-0 lg:border-r border-studio-700/80 flex flex-col shrink-0 max-h-[34vh] lg:max-h-full order-2 lg:order-1">
-            <!-- Header Panel Preset -->
+        <!-- DESKTOP LEFT SIDEBAR: PRESETS (Disembunyikan di Mobile karena pindah ke Bottom Tab) -->
+        <aside class="hidden md:flex md:w-64 lg:w-72 bg-studio-900 border-r border-studio-700/80 flex-col shrink-0">
             <div class="p-3 border-b border-studio-800 flex items-center justify-between">
                 <div class="flex items-center gap-2">
                     <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
                     <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-300">Preset & LUTs</h2>
                 </div>
-                <div class="flex items-center gap-1">
-                    <!-- Export XMP Button -->
-                    <button id="btnExportXmp" title="Simpan Pengaturan Saat Ini ke File .XMP Lightroom" class="p-1.5 rounded-md bg-studio-800 hover:bg-studio-700 text-zinc-300 border border-studio-700 text-[11px] flex items-center gap-1 transition">
-                        <i data-lucide="file-code-2" class="w-3.5 h-3.5 text-emerald-400"></i>
-                        <span>Simpan .XMP</span>
-                    </button>
-                </div>
+                <button onclick="exportCurrentToXmp()" title="Simpan Pengaturan Saat Ini ke File .XMP Lightroom" class="p-1.5 rounded-md bg-studio-800 hover:bg-studio-700 text-zinc-300 border border-studio-700 text-[11px] flex items-center gap-1 transition">
+                    <i data-lucide="file-code-2" class="w-3.5 h-3.5 text-emerald-400"></i>
+                    <span>Simpan .XMP</span>
+                </button>
             </div>
 
-            <!-- Import Area (.XMP & .DNG) -->
             <div class="p-3 border-b border-studio-800 bg-studio-850/50">
                 <input type="file" id="presetInput" accept=".xmp,.dng,.xml" multiple class="hidden">
-                <div id="presetDropZone" onclick="document.getElementById('presetInput').click()" class="border border-dashed border-studio-600 hover:border-blue-500 bg-studio-900/70 hover:bg-blue-500/5 rounded-xl p-2.5 text-center cursor-pointer transition group">
+                <div onclick="document.getElementById('presetInput').click()" class="border border-dashed border-studio-600 hover:border-blue-500 bg-studio-900/70 hover:bg-blue-500/5 rounded-xl p-2.5 text-center cursor-pointer transition group">
                     <div class="flex items-center justify-center gap-2 text-xs font-medium text-zinc-300 group-hover:text-blue-400">
                         <i data-lucide="upload-cloud" class="w-4 h-4 text-blue-400"></i>
                         <span>Import Preset (.XMP / .DNG)</span>
                     </div>
-                    <p class="text-[10px] text-zinc-500 mt-1">Ekstrak otomatis metadata Adobe Camera Raw / Lightroom</p>
+                    <p class="text-[10px] text-zinc-500 mt-1">Ekstrak metadata Adobe Camera Raw / Lightroom</p>
                 </div>
             </div>
 
-            <!-- Daftar Preset (Scrollable) -->
             <div class="flex-1 overflow-y-auto p-3 space-y-4">
-                <!-- Kategori: Preset Impor Pengguna -->
                 <div id="importedPresetsSection" class="hidden">
                     <div class="flex items-center justify-between mb-2">
-                        <span class="text-[11px] font-semibold uppercase tracking-wider text-blue-400">Preset Diimpor (XMP / DNG)</span>
+                        <span class="text-[11px] font-semibold uppercase tracking-wider text-blue-400">Preset Diimpor</span>
                         <span id="importedCountBadge" class="text-[10px] font-mono bg-blue-500/20 text-blue-300 px-1.5 py-0.2 rounded">0</span>
                     </div>
-                    <div id="importedPresetsList" class="grid grid-cols-2 lg:grid-cols-1 gap-1.5">
-                        <!-- Item preset hasil impor akan muncul di sini -->
-                    </div>
+                    <div id="importedPresetsList" class="grid grid-cols-1 gap-1.5"></div>
                 </div>
 
-                <!-- Kategori: Preset Bawaan Studio -->
                 <div>
                     <span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 block mb-2">Preset Bawaan Studio</span>
-                    <div id="builtinPresetsList" class="grid grid-cols-2 lg:grid-cols-1 gap-1.5">
-                        <!-- Diisi oleh JavaScript -->
-                    </div>
+                    <div id="builtinPresetsList" class="grid grid-cols-1 gap-1.5"></div>
                 </div>
             </div>
         </aside>
 
-        <!-- CENTER VIEWPORT: INTERACTIVE CANVAS & HISTOGRAM -->
-        <main class="flex-1 flex flex-col bg-studio-950 relative overflow-hidden order-1 lg:order-2 min-h-[42vh]">
-            <!-- Mobile Quick Bar (Before/After & Zoom untuk layar kecil) -->
-            <div class="flex md:hidden items-center justify-between px-3 py-1.5 bg-studio-900/90 border-b border-studio-800 text-xs">
-                <div class="flex items-center gap-1">
-                    <button id="btnZoomOutMob" class="p-1 rounded bg-studio-800"><i data-lucide="zoom-out" class="w-3.5 h-3.5"></i></button>
-                    <span id="zoomLevelTextMob" class="font-mono px-1.5 text-[11px]">Fit</span>
-                    <button id="btnZoomInMob" class="p-1 rounded bg-studio-800"><i data-lucide="zoom-in" class="w-3.5 h-3.5"></i></button>
-                    <button id="btnZoomResetMob" class="px-1.5 py-0.5 rounded bg-studio-800 text-[10px]">Reset</button>
-                </div>
-                <button id="btnBeforeAfterMob" class="flex items-center gap-1 px-2.5 py-1 rounded bg-studio-800 active:bg-amber-500/20 active:text-amber-300 border border-studio-700 text-[11px]">
-                    <i data-lucide="eye" class="w-3 h-3"></i>
-                    <span>Tahan: Asli</span>
-                </button>
-            </div>
-
-            <!-- Canvas Container -->
-            <div id="canvasViewport" class="flex-1 checkerboard-bg relative overflow-hidden flex items-center justify-center cursor-grab active:cursor-grabbing">
-                <canvas id="previewCanvas" class="shadow-2xl transition-shadow duration-200"></canvas>
+        <!-- CENTER VIEWPORT: INTERACTIVE TOUCH CANVAS (54% Tinggi di Mobile, Fleksibel di Desktop) -->
+        <main class="h-[52dvh] md:h-auto md:flex-1 flex flex-col bg-studio-950 relative overflow-hidden shrink-0">
+            <!-- Canvas Container dengan dukungan Pinch-to-Zoom & Drag -->
+            <div id="canvasViewport" class="flex-1 checkerboard-bg relative overflow-hidden flex items-center justify-center cursor-grab active:cursor-grabbing touch-none">
+                <canvas id="previewCanvas" class="shadow-2xl origin-center will-change-transform"></canvas>
                 
                 <!-- Badge Status Before/After -->
-                <div id="beforeBadge" class="hidden absolute top-4 left-4 bg-amber-500/90 text-black font-bold text-xs px-3 py-1 rounded-full shadow-lg tracking-wide uppercase pointer-events-none">
+                <div id="beforeBadge" class="hidden absolute top-3 left-3 bg-amber-500/95 text-black font-bold text-[11px] md:text-xs px-3 py-1 rounded-full shadow-lg tracking-wide uppercase pointer-events-none z-20">
                     Gambar Asli (Before)
                 </div>
 
                 <!-- Overlay Drag & Drop Foto -->
                 <div id="imageDropOverlay" class="hidden absolute inset-0 bg-blue-600/20 backdrop-blur-sm border-2 border-dashed border-blue-400 flex flex-col items-center justify-center z-30 pointer-events-none">
-                    <i data-lucide="image-plus" class="w-12 h-12 text-blue-300 mb-2"></i>
-                    <p class="text-base font-semibold text-white">Lepaskan Foto atau File Preset (.XMP / .DNG) di Sini</p>
+                    <i data-lucide="image-plus" class="w-10 h-10 text-blue-300 mb-2"></i>
+                    <p class="text-sm font-semibold text-white text-center px-4">Lepaskan Foto atau Preset (.XMP / .DNG)</p>
                 </div>
 
-                <!-- Floating Info Resolusi -->
-                <div class="absolute bottom-3 left-3 bg-studio-900/80 backdrop-blur-md border border-studio-700/70 px-2.5 py-1 rounded-md text-[11px] font-mono text-zinc-400 pointer-events-none flex items-center gap-2">
-                    <span id="imageDimText">0 × 0 px</span>
-                    <span class="text-studio-600">|</span>
-                    <span id="renderTimeText">0 ms</span>
+                <!-- Floating Info Resolusi & Zoom (Kiri Bawah Kanvas) -->
+                <div class="absolute bottom-2.5 left-2.5 bg-studio-900/85 backdrop-blur-md border border-studio-700/70 px-2 py-1 rounded-lg text-[10px] font-mono text-zinc-400 pointer-events-none flex items-center gap-1.5 z-10">
+                    <span id="imageDimText">0 × 0</span>
+                    <span class="text-studio-600">•</span>
+                    <span id="zoomLevelTextMob" class="text-zinc-200">Fit</span>
+                    <span class="hidden sm:inline text-studio-600">•</span>
+                    <span id="renderTimeText" class="hidden sm:inline">0 ms</span>
+                </div>
+
+                <!-- Floating Mobile Controls (Kanan Bawah Kanvas: Toggle Histogram, Reset Zoom & Tahan Before/After ramah jempol) -->
+                <div class="flex md:hidden items-center gap-1.5 absolute bottom-2.5 right-2.5 z-20">
+                    <button id="btnToggleHistogramMob" title="Tampilkan/Sembunyikan Histogram" class="p-2 rounded-xl bg-studio-900/90 active:bg-studio-700 backdrop-blur-md border border-studio-700/80 text-zinc-300 shadow-lg">
+                        <i data-lucide="bar-chart-2" class="w-4 h-4"></i>
+                    </button>
+                    <button id="btnZoomResetMob" title="Reset Zoom" class="p-2 rounded-xl bg-studio-900/90 active:bg-studio-700 backdrop-blur-md border border-studio-700/80 text-zinc-300 shadow-lg">
+                        <i data-lucide="maximize-2" class="w-4 h-4"></i>
+                    </button>
+                    <button id="btnBeforeAfterMob" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-studio-900/90 active:bg-amber-500 active:text-black active:border-amber-400 backdrop-blur-md border border-studio-600/90 text-xs font-semibold text-zinc-100 shadow-lg transition">
+                        <i data-lucide="eye" class="w-4 h-4"></i>
+                        <span>Asli</span>
+                    </button>
+                </div>
+
+                <!-- Floating Histogram Overlay khusus Mobile (jika diaktifkan user) -->
+                <div id="mobileHistogramOverlay" class="hidden md:hidden absolute top-2.5 right-2.5 w-36 h-14 bg-studio-950/85 backdrop-blur-md border border-studio-700/80 rounded-lg p-1 pointer-events-none z-10 shadow-xl">
+                    <canvas id="mobileHistogramCanvas" class="w-full h-full block"></canvas>
                 </div>
             </div>
         </main>
 
-        <!-- RIGHT PANEL: COLOR GRADING & ADJUSTMENTS -->
-        <aside class="w-full lg:w-80 xl:w-[340px] bg-studio-900 border-t lg:border-t-0 lg:border-l border-studio-700/80 flex flex-col shrink-0 max-h-[45vh] lg:max-h-full order-3">
+        <!-- RIGHT / BOTTOM PANEL: COLOR GRADING & MOBILE TABBED WORKSPACE -->
+        <aside class="flex-1 md:flex-initial md:w-80 lg:w-[340px] bg-studio-900 border-t md:border-t-0 md:border-l border-studio-700/80 flex flex-col overflow-hidden pb-safe">
             
-            <!-- Live RGB Histogram Box -->
-            <div class="p-3 border-b border-studio-800 bg-studio-950/60">
+            <!-- Live RGB Histogram Box (Selalu tampil di Desktop) -->
+            <div class="hidden md:block p-3 border-b border-studio-800 bg-studio-950/60 shrink-0">
                 <div class="flex items-center justify-between mb-1.5">
                     <span class="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
                         <i data-lucide="bar-chart-2" class="w-3.5 h-3.5 text-zinc-400"></i>
@@ -292,185 +298,210 @@
                 </div>
             </div>
 
-            <!-- Scrollable Adjustment Sliders -->
-            <div id="slidersContainer" class="flex-1 overflow-y-auto divide-y divide-studio-800/80">
+            <!-- Scrollable Adjustment Area -->
+            <div id="slidersContainer" class="flex-1 overflow-y-auto overscroll-contain divide-y divide-studio-800/70">
                 
-                <!-- SECTION 1: WHITE BALANCE / COLOR -->
-                <div class="p-3.5 space-y-3">
-                    <div class="flex items-center justify-between">
-                        <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-200 flex items-center gap-1.5">
-                            <i data-lucide="thermometer" class="w-3.5 h-3.5 text-amber-400"></i>
-                            White Balance & Warna
-                        </h3>
-                        <button onclick="resetSection(['temperature', 'tint', 'vibrance', 'saturation'])" class="text-[10px] text-zinc-500 hover:text-zinc-300">Reset</button>
+                <!-- TAB 0 (MOBILE ONLY): PRESET & LIGHTROOM XMP/DNG IMPORTER -->
+                <div data-tab-panel="presets" class="mobile-tab-panel md:hidden p-3 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <button onclick="document.getElementById('presetInput').click()" class="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-blue-600/20 active:bg-blue-600/30 border border-blue-500/50 text-xs font-semibold text-blue-300">
+                            <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+                            <span>Import .XMP / .DNG</span>
+                        </button>
+                        <button onclick="exportCurrentToXmp()" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-studio-800 active:bg-studio-700 border border-studio-700 text-xs font-medium text-emerald-300">
+                            <i data-lucide="file-code-2" class="w-4 h-4"></i>
+                            <span>Ekspor .XMP</span>
+                        </button>
                     </div>
 
-                    <!-- Temperature -->
-                    <div class="space-y-1">
-                        <div class="flex justify-between text-xs">
-                            <label class="text-zinc-400 cursor-pointer" ondblclick="resetParam('temperature')">Temperature</label>
-                            <span id="val-temperature" class="font-mono text-zinc-300 text-[11px]">0</span>
+                    <!-- Horizontal Scroll Preset Cards (Lightroom Mobile Style) -->
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Pilih Preset</span>
+                            <span id="mobileActivePresetText" class="text-[11px] font-mono text-amber-400 truncate max-w-[160px]">Natural / Netral</span>
                         </div>
-                        <input type="range" id="slider-temperature" min="-100" max="100" step="1" value="0" class="studio-slider temp-slider">
-                    </div>
-
-                    <!-- Tint -->
-                    <div class="space-y-1">
-                        <div class="flex justify-between text-xs">
-                            <label class="text-zinc-400 cursor-pointer" ondblclick="resetParam('tint')">Tint</label>
-                            <span id="val-tint" class="font-mono text-zinc-300 text-[11px]">0</span>
+                        <div id="mobilePresetStrip" class="flex items-stretch gap-2 overflow-x-auto no-scrollbar pb-1.5">
+                            <!-- Diisi otomatis oleh JS -->
                         </div>
-                        <input type="range" id="slider-tint" min="-100" max="100" step="1" value="0" class="studio-slider tint-slider">
-                    </div>
-
-                    <!-- Vibrance -->
-                    <div class="space-y-1">
-                        <div class="flex justify-between text-xs">
-                            <label class="text-zinc-400 cursor-pointer" ondblclick="resetParam('vibrance')">Vibrance</label>
-                            <span id="val-vibrance" class="font-mono text-zinc-300 text-[11px]">0</span>
-                        </div>
-                        <input type="range" id="slider-vibrance" min="-100" max="100" step="1" value="0" class="studio-slider">
-                    </div>
-
-                    <!-- Saturation -->
-                    <div class="space-y-1">
-                        <div class="flex justify-between text-xs">
-                            <label class="text-zinc-400 cursor-pointer" ondblclick="resetParam('saturation')">Saturation</label>
-                            <span id="val-saturation" class="font-mono text-zinc-300 text-[11px]">0</span>
-                        </div>
-                        <input type="range" id="slider-saturation" min="-100" max="100" step="1" value="0" class="studio-slider">
                     </div>
                 </div>
 
-                <!-- SECTION 2: BASIC TONE / LIGHT -->
-                <div class="p-3.5 space-y-3">
+                <!-- TAB 1: LIGHT & BASIC TONE -->
+                <div data-tab-panel="light" class="mobile-tab-panel hidden md:block p-3.5 md:p-3.5 space-y-3.5 md:space-y-3">
                     <div class="flex items-center justify-between">
                         <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-200 flex items-center gap-1.5">
                             <i data-lucide="sun" class="w-3.5 h-3.5 text-blue-400"></i>
-                            Light & Basic Tone
+                            Cahaya (Light & Tone)
                         </h3>
-                        <button onclick="resetSection(['exposure', 'contrast', 'highlights', 'shadows', 'whites', 'blacks'])" class="text-[10px] text-zinc-500 hover:text-zinc-300">Reset</button>
+                        <button onclick="resetSection(['exposure', 'contrast', 'highlights', 'shadows', 'whites', 'blacks'])" class="text-[11px] px-2 py-0.5 rounded bg-studio-800 text-zinc-400 hover:text-zinc-200">Reset</button>
                     </div>
 
                     <!-- Exposure -->
-                    <div class="space-y-1">
+                    <div class="space-y-1.5">
                         <div class="flex justify-between text-xs">
-                            <label class="text-zinc-400 cursor-pointer" ondblclick="resetParam('exposure')">Exposure</label>
-                            <span id="val-exposure" class="font-mono text-zinc-300 text-[11px]">0.00</span>
+                            <label class="text-zinc-300 cursor-pointer py-0.5" data-reset-key="exposure">Exposure (Pencahayaan)</label>
+                            <span id="val-exposure" class="font-mono text-blue-400 font-medium text-xs">0.00</span>
                         </div>
                         <input type="range" id="slider-exposure" min="-3" max="3" step="0.05" value="0" class="studio-slider">
                     </div>
 
                     <!-- Contrast -->
-                    <div class="space-y-1">
+                    <div class="space-y-1.5">
                         <div class="flex justify-between text-xs">
-                            <label class="text-zinc-400 cursor-pointer" ondblclick="resetParam('contrast')">Contrast</label>
-                            <span id="val-contrast" class="font-mono text-zinc-300 text-[11px]">0</span>
+                            <label class="text-zinc-300 cursor-pointer py-0.5" data-reset-key="contrast">Contrast (Kontras)</label>
+                            <span id="val-contrast" class="font-mono text-zinc-300 text-xs">0</span>
                         </div>
                         <input type="range" id="slider-contrast" min="-100" max="100" step="1" value="0" class="studio-slider">
                     </div>
 
                     <!-- Highlights -->
-                    <div class="space-y-1">
+                    <div class="space-y-1.5">
                         <div class="flex justify-between text-xs">
-                            <label class="text-zinc-400 cursor-pointer" ondblclick="resetParam('highlights')">Highlights</label>
-                            <span id="val-highlights" class="font-mono text-zinc-300 text-[11px]">0</span>
+                            <label class="text-zinc-300 cursor-pointer py-0.5" data-reset-key="highlights">Highlights (Sorotan)</label>
+                            <span id="val-highlights" class="font-mono text-zinc-300 text-xs">0</span>
                         </div>
                         <input type="range" id="slider-highlights" min="-100" max="100" step="1" value="0" class="studio-slider">
                     </div>
 
                     <!-- Shadows -->
-                    <div class="space-y-1">
+                    <div class="space-y-1.5">
                         <div class="flex justify-between text-xs">
-                            <label class="text-zinc-400 cursor-pointer" ondblclick="resetParam('shadows')">Shadows</label>
-                            <span id="val-shadows" class="font-mono text-zinc-300 text-[11px]">0</span>
+                            <label class="text-zinc-300 cursor-pointer py-0.5" data-reset-key="shadows">Shadows (Bayangan)</label>
+                            <span id="val-shadows" class="font-mono text-zinc-300 text-xs">0</span>
                         </div>
                         <input type="range" id="slider-shadows" min="-100" max="100" step="1" value="0" class="studio-slider">
                     </div>
 
                     <!-- Whites -->
-                    <div class="space-y-1">
+                    <div class="space-y-1.5">
                         <div class="flex justify-between text-xs">
-                            <label class="text-zinc-400 cursor-pointer" ondblclick="resetParam('whites')">Whites</label>
-                            <span id="val-whites" class="font-mono text-zinc-300 text-[11px]">0</span>
+                            <label class="text-zinc-300 cursor-pointer py-0.5" data-reset-key="whites">Whites (Putih)</label>
+                            <span id="val-whites" class="font-mono text-zinc-300 text-xs">0</span>
                         </div>
                         <input type="range" id="slider-whites" min="-100" max="100" step="1" value="0" class="studio-slider">
                     </div>
 
                     <!-- Blacks -->
-                    <div class="space-y-1">
+                    <div class="space-y-1.5">
                         <div class="flex justify-between text-xs">
-                            <label class="text-zinc-400 cursor-pointer" ondblclick="resetParam('blacks')">Blacks</label>
-                            <span id="val-blacks" class="font-mono text-zinc-300 text-[11px]">0</span>
+                            <label class="text-zinc-300 cursor-pointer py-0.5" data-reset-key="blacks">Blacks (Hitam)</label>
+                            <span id="val-blacks" class="font-mono text-zinc-300 text-xs">0</span>
                         </div>
                         <input type="range" id="slider-blacks" min="-100" max="100" step="1" value="0" class="studio-slider">
                     </div>
                 </div>
 
-                <!-- SECTION 3: PRESENCE & EFFECTS -->
-                <div class="p-3.5 space-y-3">
+                <!-- TAB 2: WHITE BALANCE & COLOR -->
+                <div data-tab-panel="color" class="mobile-tab-panel hidden md:block p-3.5 space-y-3.5 md:space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-200 flex items-center gap-1.5">
+                            <i data-lucide="thermometer" class="w-3.5 h-3.5 text-amber-400"></i>
+                            Warna & White Balance
+                        </h3>
+                        <button onclick="resetSection(['temperature', 'tint', 'vibrance', 'saturation'])" class="text-[11px] px-2 py-0.5 rounded bg-studio-800 text-zinc-400 hover:text-zinc-200">Reset</button>
+                    </div>
+
+                    <!-- Temperature -->
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-xs">
+                            <label class="text-zinc-300 cursor-pointer py-0.5" data-reset-key="temperature">Temperature (Suhu)</label>
+                            <span id="val-temperature" class="font-mono text-zinc-300 text-xs">0</span>
+                        </div>
+                        <input type="range" id="slider-temperature" min="-100" max="100" step="1" value="0" class="studio-slider temp-slider">
+                    </div>
+
+                    <!-- Tint -->
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-xs">
+                            <label class="text-zinc-300 cursor-pointer py-0.5" data-reset-key="tint">Tint (Corak)</label>
+                            <span id="val-tint" class="font-mono text-zinc-300 text-xs">0</span>
+                        </div>
+                        <input type="range" id="slider-tint" min="-100" max="100" step="1" value="0" class="studio-slider tint-slider">
+                    </div>
+
+                    <!-- Vibrance -->
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-xs">
+                            <label class="text-zinc-300 cursor-pointer py-0.5" data-reset-key="vibrance">Vibrance</label>
+                            <span id="val-vibrance" class="font-mono text-zinc-300 text-xs">0</span>
+                        </div>
+                        <input type="range" id="slider-vibrance" min="-100" max="100" step="1" value="0" class="studio-slider">
+                    </div>
+
+                    <!-- Saturation -->
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-xs">
+                            <label class="text-zinc-300 cursor-pointer py-0.5" data-reset-key="saturation">Saturation (Kejenuhan)</label>
+                            <span id="val-saturation" class="font-mono text-zinc-300 text-xs">0</span>
+                        </div>
+                        <input type="range" id="slider-saturation" min="-100" max="100" step="1" value="0" class="studio-slider">
+                    </div>
+                </div>
+
+                <!-- TAB 3: PRESENCE & EFFECTS -->
+                <div data-tab-panel="effects" class="mobile-tab-panel hidden md:block p-3.5 space-y-3.5 md:space-y-3">
                     <div class="flex items-center justify-between">
                         <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-200 flex items-center gap-1.5">
                             <i data-lucide="sliders" class="w-3.5 h-3.5 text-purple-400"></i>
-                            Presence & Effects
+                            Efek & Tekstur
                         </h3>
-                        <button onclick="resetSection(['clarity', 'fade', 'vignette'])" class="text-[10px] text-zinc-500 hover:text-zinc-300">Reset</button>
+                        <button onclick="resetSection(['clarity', 'fade', 'vignette'])" class="text-[11px] px-2 py-0.5 rounded bg-studio-800 text-zinc-400 hover:text-zinc-200">Reset</button>
                     </div>
 
                     <!-- Clarity -->
-                    <div class="space-y-1">
+                    <div class="space-y-1.5">
                         <div class="flex justify-between text-xs">
-                            <label class="text-zinc-400 cursor-pointer" ondblclick="resetParam('clarity')">Clarity / Texture</label>
-                            <span id="val-clarity" class="font-mono text-zinc-300 text-[11px]">0</span>
+                            <label class="text-zinc-300 cursor-pointer py-0.5" data-reset-key="clarity">Clarity / Ketajaman Tekstur</label>
+                            <span id="val-clarity" class="font-mono text-zinc-300 text-xs">0</span>
                         </div>
                         <input type="range" id="slider-clarity" min="-100" max="100" step="1" value="0" class="studio-slider">
                     </div>
 
                     <!-- Fade (Tone Curve Lift) -->
-                    <div class="space-y-1">
+                    <div class="space-y-1.5">
                         <div class="flex justify-between text-xs">
-                            <label class="text-zinc-400 cursor-pointer" ondblclick="resetParam('fade')">Film Fade (Matte)</label>
-                            <span id="val-fade" class="font-mono text-zinc-300 text-[11px]">0</span>
+                            <label class="text-zinc-300 cursor-pointer py-0.5" data-reset-key="fade">Film Fade (Matte)</label>
+                            <span id="val-fade" class="font-mono text-zinc-300 text-xs">0</span>
                         </div>
                         <input type="range" id="slider-fade" min="0" max="100" step="1" value="0" class="studio-slider">
                     </div>
 
                     <!-- Vignette -->
-                    <div class="space-y-1">
+                    <div class="space-y-1.5">
                         <div class="flex justify-between text-xs">
-                            <label class="text-zinc-400 cursor-pointer" ondblclick="resetParam('vignette')">Vignette</label>
-                            <span id="val-vignette" class="font-mono text-zinc-300 text-[11px]">0</span>
+                            <label class="text-zinc-300 cursor-pointer py-0.5" data-reset-key="vignette">Vignette (Gelap Tepi)</label>
+                            <span id="val-vignette" class="font-mono text-zinc-300 text-xs">0</span>
                         </div>
                         <input type="range" id="slider-vignette" min="-100" max="100" step="1" value="0" class="studio-slider">
                     </div>
                 </div>
 
-                <!-- SECTION 4: COLOR GRADING / SPLIT TONING -->
-                <div class="p-3.5 space-y-3 pb-6">
+                <!-- TAB 4: COLOR GRADING / SPLIT TONING -->
+                <div data-tab-panel="grading" class="mobile-tab-panel hidden md:block p-3.5 space-y-3.5 pb-6">
                     <div class="flex items-center justify-between">
                         <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-200 flex items-center gap-1.5">
                             <i data-lucide="palette" class="w-3.5 h-3.5 text-emerald-400"></i>
-                            Color Grading (Split Toning)
+                            Color Grading (Split Tone)
                         </h3>
-                        <button onclick="resetSection(['shadowHue', 'shadowSat', 'highlightHue', 'highlightSat'])" class="text-[10px] text-zinc-500 hover:text-zinc-300">Reset</button>
+                        <button onclick="resetSection(['shadowHue', 'shadowSat', 'highlightHue', 'highlightSat'])" class="text-[11px] px-2 py-0.5 rounded bg-studio-800 text-zinc-400 hover:text-zinc-200">Reset</button>
                     </div>
 
                     <!-- Shadows Color -->
-                    <div class="bg-studio-850/70 p-2.5 rounded-lg border border-studio-800 space-y-2">
+                    <div class="bg-studio-850/80 p-3 rounded-xl border border-studio-800 space-y-2.5">
                         <div class="flex items-center justify-between">
-                            <span class="text-[11px] font-medium text-zinc-300">Shadows Tint</span>
-                            <div id="shadowColorDot" class="w-3.5 h-3.5 rounded-full border border-white/30 bg-transparent"></div>
+                            <span class="text-xs font-medium text-zinc-200">Shadows (Warna Bayangan)</span>
+                            <div id="shadowColorDot" class="w-4 h-4 rounded-full border border-white/40 bg-transparent"></div>
                         </div>
                         <div class="space-y-1">
                             <div class="flex justify-between text-[11px] text-zinc-400">
-                                <span>Hue</span>
+                                <span>Hue (Rona)</span>
                                 <span id="val-shadowHue" class="font-mono">0°</span>
                             </div>
                             <input type="range" id="slider-shadowHue" min="0" max="360" step="1" value="0" class="studio-slider hue-slider">
                         </div>
                         <div class="space-y-1">
                             <div class="flex justify-between text-[11px] text-zinc-400">
-                                <span>Saturation</span>
+                                <span>Saturation (Intensitas)</span>
                                 <span id="val-shadowSat" class="font-mono">0</span>
                             </div>
                             <input type="range" id="slider-shadowSat" min="0" max="100" step="1" value="0" class="studio-slider">
@@ -478,21 +509,21 @@
                     </div>
 
                     <!-- Highlights Color -->
-                    <div class="bg-studio-850/70 p-2.5 rounded-lg border border-studio-800 space-y-2">
+                    <div class="bg-studio-850/80 p-3 rounded-xl border border-studio-800 space-y-2.5">
                         <div class="flex items-center justify-between">
-                            <span class="text-[11px] font-medium text-zinc-300">Highlights Tint</span>
-                            <div id="highlightColorDot" class="w-3.5 h-3.5 rounded-full border border-white/30 bg-transparent"></div>
+                            <span class="text-xs font-medium text-zinc-200">Highlights (Warna Sorotan)</span>
+                            <div id="highlightColorDot" class="w-4 h-4 rounded-full border border-white/40 bg-transparent"></div>
                         </div>
                         <div class="space-y-1">
                             <div class="flex justify-between text-[11px] text-zinc-400">
-                                <span>Hue</span>
+                                <span>Hue (Rona)</span>
                                 <span id="val-highlightHue" class="font-mono">0°</span>
                             </div>
                             <input type="range" id="slider-highlightHue" min="0" max="360" step="1" value="0" class="studio-slider hue-slider">
                         </div>
                         <div class="space-y-1">
                             <div class="flex justify-between text-[11px] text-zinc-400">
-                                <span>Saturation</span>
+                                <span>Saturation (Intensitas)</span>
                                 <span id="val-highlightSat" class="font-mono">0</span>
                             </div>
                             <input type="range" id="slider-highlightSat" min="0" max="100" step="1" value="0" class="studio-slider">
@@ -501,6 +532,30 @@
                 </div>
 
             </div>
+
+            <!-- MOBILE BOTTOM NAVIGATION BAR (Gaya Lightroom Mobile) -->
+            <nav id="mobileBottomNav" class="flex md:hidden items-center justify-around bg-studio-950 border-t border-studio-800 px-1 py-1.5 shrink-0 z-20">
+                <button type="button" data-tab-btn="presets" class="mobile-nav-btn active flex-1 flex flex-col items-center justify-center py-1 rounded-lg text-blue-400 transition">
+                    <i data-lucide="sparkles" class="w-4 h-4 mb-0.5"></i>
+                    <span class="text-[10px] font-medium">Preset</span>
+                </button>
+                <button type="button" data-tab-btn="light" class="mobile-nav-btn flex-1 flex flex-col items-center justify-center py-1 rounded-lg text-zinc-400 hover:text-zinc-200 transition">
+                    <i data-lucide="sun" class="w-4 h-4 mb-0.5"></i>
+                    <span class="text-[10px] font-medium">Cahaya</span>
+                </button>
+                <button type="button" data-tab-btn="color" class="mobile-nav-btn flex-1 flex flex-col items-center justify-center py-1 rounded-lg text-zinc-400 hover:text-zinc-200 transition">
+                    <i data-lucide="thermometer" class="w-4 h-4 mb-0.5"></i>
+                    <span class="text-[10px] font-medium">Warna</span>
+                </button>
+                <button type="button" data-tab-btn="effects" class="mobile-nav-btn flex-1 flex flex-col items-center justify-center py-1 rounded-lg text-zinc-400 hover:text-zinc-200 transition">
+                    <i data-lucide="sliders" class="w-4 h-4 mb-0.5"></i>
+                    <span class="text-[10px] font-medium">Efek</span>
+                </button>
+                <button type="button" data-tab-btn="grading" class="mobile-nav-btn flex-1 flex flex-col items-center justify-center py-1 rounded-lg text-zinc-400 hover:text-zinc-200 transition">
+                    <i data-lucide="palette" class="w-4 h-4 mb-0.5"></i>
+                    <span class="text-[10px] font-medium">Grading</span>
+                </button>
+            </nav>
         </aside>
     </div>
 
@@ -591,9 +646,11 @@
 
         // Gambar & Canvas State
         let originalImage = null;          // Objek HTMLImageElement asli
-        let previewImageData = null;       // ImageData ukuran preview (maks 1400px untuk performa 60fps)
+        let previewImageData = null;       // ImageData ukuran preview (ringan & cepat di HP)
         let previewBlurData = null;        // Buffer blur ringan untuk efek Clarity real-time
-        const MAX_PREVIEW_DIM = 1400;
+        const isMobileDevice = window.innerWidth < 768;
+        const MAX_PREVIEW_DIM = isMobileDevice ? 1024 : 1400;
+        let showMobileHistogram = false;
 
         // Transformasi Viewport (Zoom & Pan)
         let viewState = {
@@ -603,7 +660,10 @@
             isDragging: false,
             startX: 0,
             startY: 0,
-            isFitted: true
+            isFitted: true,
+            initialPinchDist: 0,
+            initialPinchScale: 1,
+            lastTapTime: 0
         };
 
         // Elemen DOM Utama
@@ -611,6 +671,8 @@
         const ctx = canvas.getContext('2d', { willReadFrequently: true });
         const histCanvas = document.getElementById('histogramCanvas');
         const histCtx = histCanvas.getContext('2d');
+        const mobHistCanvas = document.getElementById('mobileHistogramCanvas');
+        const mobHistCtx = mobHistCanvas.getContext('2d');
         const viewport = document.getElementById('canvasViewport');
 
         /**
@@ -623,7 +685,7 @@
                 params: { ...defaultParams }
             },
             {
-                name: "Cinematic Teal & Orange",
+                name: "Teal & Orange",
                 tag: "Film",
                 params: {
                     ...defaultParams,
@@ -633,7 +695,7 @@
                 }
             },
             {
-                name: "Moody Dark Forest",
+                name: "Moody Dark",
                 tag: "Moody",
                 params: {
                     ...defaultParams,
@@ -644,7 +706,7 @@
                 }
             },
             {
-                name: "Vintage Kodak Gold",
+                name: "Vintage Film",
                 tag: "Retro",
                 params: {
                     ...defaultParams,
@@ -655,8 +717,18 @@
                 }
             },
             {
-                name: "Warm Golden Hour",
+                name: "Clean Bright",
                 tag: "Portrait",
+                params: {
+                    ...defaultParams,
+                    exposure: 0.25, temperature: 12, tint: 4, contrast: 8,
+                    highlights: -18, shadows: 24, whites: 12, vibrance: 16,
+                    clarity: -6
+                }
+            },
+            {
+                name: "Warm Golden Hour",
+                tag: "Sunset",
                 params: {
                     ...defaultParams,
                     exposure: 0.2, temperature: 32, tint: 10, contrast: 12,
@@ -665,8 +737,8 @@
                 }
             },
             {
-                name: "B&W Noir High Contrast",
-                tag: "Monochrome",
+                name: "B&W Noir",
+                tag: "Mono",
                 params: {
                     ...defaultParams,
                     contrast: 45, highlights: 15, shadows: -25, whites: 20,
@@ -676,6 +748,37 @@
         ];
 
         let importedPresets = [];
+
+        /**
+         * NAVIGASI TAB BAWAH KHUSUS MOBILE (LIGHTROOM MOBILE STYLE)
+         */
+        let currentMobileTab = 'presets';
+        function switchMobileTab(tabName) {
+            currentMobileTab = tabName;
+            document.querySelectorAll('.mobile-tab-panel').forEach(panel => {
+                if (panel.dataset.tabPanel === tabName) {
+                    panel.classList.remove('hidden');
+                } else {
+                    panel.classList.add('hidden');
+                }
+            });
+
+            document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+                if (btn.dataset.tabBtn === tabName) {
+                    btn.classList.add('active', 'text-blue-400', 'bg-blue-500/10');
+                    btn.classList.remove('text-zinc-400');
+                } else {
+                    btn.classList.remove('active', 'text-blue-400', 'bg-blue-500/10');
+                    btn.classList.add('text-zinc-400');
+                }
+            });
+
+            document.getElementById('slidersContainer').scrollTop = 0;
+        }
+
+        document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+            btn.addEventListener('click', () => switchMobileTab(btn.dataset.tabBtn));
+        });
 
         /**
          * SISTEM NOTIFIKASI TOAST
@@ -786,13 +889,14 @@
         function loadImageIntoEditor(img, fileName = "Untitled.jpg") {
             originalImage = img;
             document.getElementById('fileNameDisplay').textContent = fileName;
-            document.getElementById('imageDimText').textContent = `${img.naturalWidth} × ${img.naturalHeight} px`;
+            document.getElementById('imageDimText').textContent = `${img.naturalWidth}×${img.naturalHeight}`;
 
-            // Hitung ukuran preview optimal agar rendering real-time super cepat
+            // Hitung ukuran proxy preview optimal agar ringan di HP & tetap 60fps
+            const maxDim = window.innerWidth < 768 ? 1024 : 1400;
             let pw = img.naturalWidth;
             let ph = img.naturalHeight;
-            if (pw > MAX_PREVIEW_DIM || ph > MAX_PREVIEW_DIM) {
-                const ratio = Math.min(MAX_PREVIEW_DIM / pw, MAX_PREVIEW_DIM / ph);
+            if (pw > maxDim || ph > maxDim) {
+                const ratio = Math.min(maxDim / pw, maxDim / ph);
                 pw = Math.round(pw * ratio);
                 ph = Math.round(ph * ratio);
             }
@@ -800,12 +904,11 @@
             canvas.width = pw;
             canvas.height = ph;
 
-            // Gambar sekali untuk mengambil pixel data mentah
             ctx.drawImage(img, 0, 0, pw, ph);
             previewImageData = ctx.getImageData(0, 0, pw, ph);
 
-            // Buat box-blur cepat untuk perhitungan Clarity (local contrast)
-            previewBlurData = computeFastBlur(previewImageData);
+            // Reset buffer blur agar dihitung secara lazy hanya saat Clarity digeser (hemat CPU HP)
+            previewBlurData = null;
 
             fitCanvasToViewport();
             requestRender();
@@ -1051,6 +1154,11 @@
             if (!previewImageData) return;
             const t0 = performance.now();
 
+            // Hitung blur buffer hanya jika Clarity digunakan (menghemat baterai & CPU HP)
+            if (currentParams.clarity !== 0 && !previewBlurData) {
+                previewBlurData = computeFastBlur(previewImageData);
+            }
+
             if (isShowingBefore) {
                 ctx.putImageData(previewImageData, 0, 0);
                 updateHistogram(previewImageData.data);
@@ -1065,18 +1173,26 @@
         }
 
         /**
-         * MENGGAMBAR HISTOGRAM RGB REAL-TIME
+         * MENGGAMBAR HISTOGRAM RGB REAL-TIME (OPSIONAL DI MOBILE UNTUK PERFORMA)
          */
         function updateHistogram(pixelData) {
-            const w = histCanvas.width = histCanvas.clientWidth || 280;
-            const h = histCanvas.height = histCanvas.clientHeight || 64;
+            const isMobile = window.innerWidth < 768;
+            // Di mobile, lewati perhitungan histogram jika overlay histogram tidak diaktifkan
+            if (isMobile && !showMobileHistogram) return;
+
+            const targetCanvas = isMobile ? mobHistCanvas : histCanvas;
+            const targetCtx = isMobile ? mobHistCtx : histCtx;
+
+            const w = targetCanvas.width = targetCanvas.clientWidth || (isMobile ? 140 : 280);
+            const h = targetCanvas.height = targetCanvas.clientHeight || (isMobile ? 52 : 64);
 
             const rHist = new Uint32Array(256);
             const gHist = new Uint32Array(256);
             const bHist = new Uint32Array(256);
 
-            // Sampling setiap 4 piksel agar histogram tetap 60fps
-            for (let i = 0; i < pixelData.length; i += 16) {
+            // Sampling lebih renggang di mobile agar sangat ringan
+            const step = isMobile ? 32 : 16;
+            for (let i = 0; i < pixelData.length; i += step) {
                 rHist[pixelData[i]]++;
                 gHist[pixelData[i + 1]]++;
                 bHist[pixelData[i + 2]]++;
@@ -1089,28 +1205,28 @@
                 if (bHist[i] > maxVal) maxVal = bHist[i];
             }
 
-            histCtx.clearRect(0, 0, w, h);
-            histCtx.globalCompositeOperation = 'screen';
+            targetCtx.clearRect(0, 0, w, h);
+            targetCtx.globalCompositeOperation = 'screen';
 
             const drawChannel = (hist, color) => {
-                histCtx.fillStyle = color;
-                histCtx.beginPath();
-                histCtx.moveTo(0, h);
+                targetCtx.fillStyle = color;
+                targetCtx.beginPath();
+                targetCtx.moveTo(0, h);
                 for (let i = 0; i < 256; i++) {
                     const x = (i / 255) * w;
                     const val = Math.min(1, hist[i] / maxVal);
                     const y = h - val * (h - 4);
-                    histCtx.lineTo(x, y);
+                    targetCtx.lineTo(x, y);
                 }
-                histCtx.lineTo(w, h);
-                histCtx.closePath();
-                histCtx.fill();
+                targetCtx.lineTo(w, h);
+                targetCtx.closePath();
+                targetCtx.fill();
             };
 
-            drawChannel(rHist, 'rgba(239, 68, 68, 0.65)');
-            drawChannel(gHist, 'rgba(34, 197, 94, 0.65)');
-            drawChannel(bHist, 'rgba(59, 130, 246, 0.65)');
-            histCtx.globalCompositeOperation = 'source-over';
+            drawChannel(rHist, 'rgba(239, 68, 68, 0.7)');
+            drawChannel(gHist, 'rgba(34, 197, 94, 0.7)');
+            drawChannel(bHist, 'rgba(59, 130, 246, 0.7)');
+            targetCtx.globalCompositeOperation = 'source-over';
         }
 
         /**
@@ -1134,13 +1250,15 @@
                 }
             });
 
-            // Update indikator warna Split Toning
             const sDot = document.getElementById('shadowColorDot');
             const hDot = document.getElementById('highlightColorDot');
-            sDot.style.backgroundColor = currentParams.shadowSat > 0 ? `hsla(${currentParams.shadowHue}, 85%, 55%, ${0.3 + currentParams.shadowSat/140})` : 'transparent';
-            hDot.style.backgroundColor = currentParams.highlightSat > 0 ? `hsla(${currentParams.highlightHue}, 85%, 55%, ${0.3 + currentParams.highlightSat/140})` : 'transparent';
+            if (sDot) sDot.style.backgroundColor = currentParams.shadowSat > 0 ? `hsla(${currentParams.shadowHue}, 85%, 55%, ${0.3 + currentParams.shadowSat/140})` : 'transparent';
+            if (hDot) hDot.style.backgroundColor = currentParams.highlightSat > 0 ? `hsla(${currentParams.highlightHue}, 85%, 55%, ${0.3 + currentParams.highlightSat/140})` : 'transparent';
 
-            document.getElementById('activePresetLabel').textContent = activePresetName;
+            const desktopPresetLbl = document.getElementById('activePresetLabel');
+            const mobilePresetLbl = document.getElementById('mobileActivePresetText');
+            if (desktopPresetLbl) desktopPresetLbl.textContent = activePresetName;
+            if (mobilePresetLbl) mobilePresetLbl.textContent = activePresetName;
         }
 
         function bindSliderEvents() {
@@ -1153,6 +1271,25 @@
                     activePresetName = "Custom (Edited)";
                     syncSlidersToUI();
                     requestRender();
+                });
+            });
+
+            // Mendukung double-click (Desktop) & double-tap (Mobile) pada label slider untuk reset nilai
+            document.querySelectorAll('[data-reset-key]').forEach(label => {
+                const key = label.dataset.resetKey;
+                let lastTap = 0;
+                label.addEventListener('dblclick', () => {
+                    resetParam(key);
+                    showToast(`Reset ${key} ke default`, 'info');
+                });
+                label.addEventListener('touchend', (e) => {
+                    const now = Date.now();
+                    if (now - lastTap < 300) {
+                        e.preventDefault();
+                        resetParam(key);
+                        showToast(`Reset ${key} ke default`, 'info');
+                    }
+                    lastTap = now;
                 });
             });
         }
@@ -1179,190 +1316,14 @@
         }
 
         /**
-         * PARSER LIGHTROOM PRESET (.XMP & .DNG)
-         * Membaca tag XML Adobe Camera Raw (crs:*) baik dari file teks .XMP
-         * maupun mengekstrak paket XMP yang tertanam di dalam biner file .DNG!
-         */
-        async function handlePresetFiles(fileList) {
-            for (const file of fileList) {
-                try {
-                    const buffer = await file.arrayBuffer();
-                    const parsedParams = parseXmpOrDngBuffer(buffer, file.name);
-
-                    if (parsedParams) {
-                        const cleanName = file.name.replace(/\.(xmp|dng|xml)$/i, '');
-                        const extBadge = file.name.split('.').pop().toUpperCase();
-                        
-                        const newPreset = {
-                            name: cleanName,
-                            tag: extBadge,
-                            params: parsedParams
-                        };
-
-                        // Hindari duplikat nama, timpa jika sama
-                        const existingIdx = importedPresets.findIndex(p => p.name === cleanName);
-                        if (existingIdx >= 0) {
-                            importedPresets[existingIdx] = newPreset;
-                        } else {
-                            importedPresets.unshift(newPreset);
-                        }
-
-                        renderPresetLists();
-                        applyPreset(newPreset);
-                    } else {
-                        showToast(`Metadata preset Lightroom tidak ditemukan pada "${file.name}"`, 'warning');
-                    }
-                } catch (err) {
-                    console.error(err);
-                    showToast(`Gagal membaca file preset: ${file.name}`, 'error');
-                }
-            }
-        }
-
-        function parseXmpOrDngBuffer(arrayBuffer, fileName) {
-            // Decode biner menggunakan latin1 / utf-8 untuk mencari blok <x:xmpmeta> atau <rdf:RDF>
-            const decoder = new TextDecoder('utf-8', { fatal: false });
-            const rawText = decoder.decode(arrayBuffer);
-
-            // Ekstrak blok XMP dari dalam DNG atau file XMP utuh
-            const xmpMatch = rawText.match(/<x:xmpmeta[\s\S]*?<\/x:xmpmeta>/i) || rawText.match(/<rdf:RDF[\s\S]*?<\/rdf:RDF>/i);
-            const targetXml = xmpMatch ? xmpMatch[0] : rawText;
-
-            // Helper membaca atribut maupun child tag XML crs:*
-            const getCrsValue = (tagNames) => {
-                for (const tag of tagNames) {
-                    // Format atribut: crs:Exposure2012="+0.45"
-                    const attrRegex = new RegExp(`crs:${tag}\\s*=\\s*["']([^"']+)["']`, 'i');
-                    const attrMatch = targetXml.match(attrRegex);
-                    if (attrMatch && !isNaN(parseFloat(attrMatch[1]))) {
-                        return parseFloat(attrMatch[1]);
-                    }
-                    // Format elemen: <crs:Exposure2012>+0.45</crs:Exposure2012>
-                    const elemRegex = new RegExp(`<crs:${tag}>\\s*([^<]+)\\s*<\\/crs:${tag}>`, 'i');
-                    const elemMatch = targetXml.match(elemRegex);
-                    if (elemMatch && !isNaN(parseFloat(elemMatch[1]))) {
-                        return parseFloat(elemMatch[1]);
-                    }
-                }
-                return null;
-            };
-
-            const extracted = { ...defaultParams };
-            let foundAny = false;
-
-            const mapField = (crsKeys, paramKey, transformFn = (v) => v) => {
-                const val = getCrsValue(crsKeys);
-                if (val !== null) {
-                    extracted[paramKey] = transformFn(val);
-                    foundAny = true;
-                }
-            };
-
-            // Pemetaan Parameter Standar Lightroom / Adobe Camera Raw
-            mapField(['Exposure2012', 'Exposure'], 'exposure', v => Math.max(-3, Math.min(3, v)));
-            mapField(['Contrast2012', 'Contrast'], 'contrast', v => Math.max(-100, Math.min(100, v)));
-            mapField(['Highlights2012', 'HighlightRecovery'], 'highlights', v => Math.max(-100, Math.min(100, v)));
-            mapField(['Shadows2012', 'FillLight'], 'shadows', v => Math.max(-100, Math.min(100, v)));
-            mapField(['Whites2012'], 'whites', v => Math.max(-100, Math.min(100, v)));
-            mapField(['Blacks2012', 'Blacks'], 'blacks', v => Math.max(-100, Math.min(100, v)));
-            mapField(['Vibrance'], 'vibrance', v => Math.max(-100, Math.min(100, v)));
-            mapField(['Saturation'], 'saturation', v => Math.max(-100, Math.min(100, v)));
-            mapField(['Clarity2012', 'Clarity', 'Texture'], 'clarity', v => Math.max(-100, Math.min(100, v)));
-            mapField(['PostCropVignetteAmount', 'VignetteAmount'], 'vignette', v => Math.max(-100, Math.min(100, v)));
-
-            // Temperature di XMP bisa berupa offset (-100..100) atau Kelvin (2000..50000)
-            const rawTemp = getCrsValue(['Temperature', 'IncrementalTemperature']);
-            if (rawTemp !== null) {
-                foundAny = true;
-                if (rawTemp > 1000) {
-                    // Konversi Kelvin (asumsi netral 5500K) ke skala -100..100
-                    extracted.temperature = Math.max(-100, Math.min(100, Math.round((rawTemp - 5500) / 45)));
-                } else {
-                    extracted.temperature = Math.max(-100, Math.min(100, rawTemp));
-                }
-            }
-
-            mapField(['Tint', 'IncrementalTint'], 'tint', v => Math.max(-100, Math.min(100, v)));
-
-            // Split Toning / Color Grading
-            mapField(['SplitToningShadowHue', 'ColorGradeShadowHue'], 'shadowHue', v => ((v % 360) + 360) % 360);
-            mapField(['SplitToningShadowSaturation', 'ColorGradeShadowSat'], 'shadowSat', v => Math.max(0, Math.min(100, v)));
-            mapField(['SplitToningHighlightHue', 'ColorGradeHighlightHue'], 'highlightHue', v => ((v % 360) + 360) % 360);
-            mapField(['SplitToningHighlightSaturation', 'ColorGradeHighlightSat'], 'highlightSat', v => Math.max(0, Math.min(100, v)));
-
-            // Deteksi Kurva Fade (ToneCurvePV2012 titik pertama > 0)
-            const curveMatch = targetXml.match(/<crs:ToneCurvePV2012>[\s\S]*?<rdf:li>\s*0\s*,\s*(\d+)\s*<\/rdf:li>/i);
-            if (curveMatch) {
-                const blackLift = parseInt(curveMatch[1], 10);
-                if (blackLift > 0) {
-                    extracted.fade = Math.min(100, Math.round((blackLift / 60) * 100));
-                    foundAny = true;
-                }
-            }
-
-            return foundAny ? extracted : null;
-        }
-
-        /**
-         * EXPORT PENGATURAN SAAT INI KE FILE .XMP LIGHTROOM
-         */
-        function exportCurrentToXmp() {
-            const p = currentParams;
-            const fadeY = Math.round((p.fade / 100) * 55);
-            const xmpContent = `<?xpacket begin="﻿" id="W5M0MpCehiHzreSzNTczkc9d"?>
-<x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="LuminaGrade Pro Color Engine">
- <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
-  <rdf:Description rdf:about=""
-    xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/"
-    crs:PresetType="Normal"
-    crs:Version="15.0"
-    crs:ProcessVersion="11.0"
-    crs:IncrementalTemperature="${Math.round(p.temperature)}"
-    crs:IncrementalTint="${Math.round(p.tint)}"
-    crs:Exposure2012="${p.exposure.toFixed(2)}"
-    crs:Contrast2012="${Math.round(p.contrast)}"
-    crs:Highlights2012="${Math.round(p.highlights)}"
-    crs:Shadows2012="${Math.round(p.shadows)}"
-    crs:Whites2012="${Math.round(p.whites)}"
-    crs:Blacks2012="${Math.round(p.blacks)}"
-    crs:Clarity2012="${Math.round(p.clarity)}"
-    crs:Vibrance="${Math.round(p.vibrance)}"
-    crs:Saturation="${Math.round(p.saturation)}"
-    crs:SplitToningShadowHue="${Math.round(p.shadowHue)}"
-    crs:SplitToningShadowSaturation="${Math.round(p.shadowSat)}"
-    crs:SplitToningHighlightHue="${Math.round(p.highlightHue)}"
-    crs:SplitToningHighlightSaturation="${Math.round(p.highlightSat)}"
-    crs:PostCropVignetteAmount="${Math.round(p.vignette)}"
-    crs:HasSettings="True">
-   <crs:ToneCurvePV2012>
-    <rdf:Seq>
-     <rdf:li>0, ${fadeY}</rdf:li>
-     <rdf:li>255, 255</rdf:li>
-    </rdf:Seq>
-   </crs:ToneCurvePV2012>
-  </rdf:Description>
- </rdf:RDF>
-</x:xmpmeta>
-<?xpacket end="w"?>`;
-
-            const blob = new Blob([xmpContent], { type: 'application/rdf+xml;charset=utf-8' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `LuminaGrade_Preset_${Date.now()}.xmp`;
-            a.click();
-            URL.revokeObjectURL(url);
-            showToast('File preset .XMP Lightroom berhasil diunduh!', 'success');
-        }
-
-        /**
-         * RENDER DAFTAR PRESET DI SIDEBAR KIRI
+         * RENDER DAFTAR PRESET DI SIDEBAR KIRI (DESKTOP) & STRIP HORIZONTAL (MOBILE)
          */
         function renderPresetLists() {
             const builtinEl = document.getElementById('builtinPresetsList');
             const importedSection = document.getElementById('importedPresetsSection');
             const importedEl = document.getElementById('importedPresetsList');
             const countBadge = document.getElementById('importedCountBadge');
+            const mobileStrip = document.getElementById('mobilePresetStrip');
 
             const createPresetCard = (preset) => {
                 const isActive = activePresetName === preset.name;
@@ -1384,33 +1345,65 @@
                 return btn;
             };
 
-            builtinEl.innerHTML = '';
-            builtinPresets.forEach(p => builtinEl.appendChild(createPresetCard(p)));
+            if (builtinEl) {
+                builtinEl.innerHTML = '';
+                builtinPresets.forEach(p => builtinEl.appendChild(createPresetCard(p)));
+            }
 
-            if (importedPresets.length > 0) {
-                importedSection.classList.remove('hidden');
-                countBadge.textContent = importedPresets.length;
-                importedEl.innerHTML = '';
-                importedPresets.forEach(p => importedEl.appendChild(createPresetCard(p)));
-            } else {
-                importedSection.classList.add('hidden');
+            if (importedSection && importedEl && countBadge) {
+                if (importedPresets.length > 0) {
+                    importedSection.classList.remove('hidden');
+                    countBadge.textContent = importedPresets.length;
+                    importedEl.innerHTML = '';
+                    importedPresets.forEach(p => importedEl.appendChild(createPresetCard(p)));
+                } else {
+                    importedSection.classList.add('hidden');
+                }
+            }
+
+            // Render kartu preset horizontal yang nyaman digeser jari di Mobile
+            if (mobileStrip) {
+                mobileStrip.innerHTML = '';
+                const allMobilePresets = [...importedPresets, ...builtinPresets];
+                allMobilePresets.forEach(preset => {
+                    const isActive = activePresetName === preset.name;
+                    const card = document.createElement('button');
+                    card.className = `shrink-0 w-28 p-2.5 rounded-xl border text-left flex flex-col justify-between gap-2 transition ${
+                        isActive
+                        ? 'bg-blue-600/25 border-blue-500 text-white shadow-md shadow-blue-500/10'
+                        : 'bg-studio-850 active:bg-studio-800 border-studio-800 text-zinc-300'
+                    }`;
+                    card.innerHTML = `
+                        <span class="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded self-start ${
+                            preset.tag === 'DNG' ? 'bg-amber-500/25 text-amber-300' :
+                            preset.tag === 'XMP' ? 'bg-emerald-500/25 text-emerald-300' :
+                            'bg-studio-700 text-zinc-400'
+                        }">${preset.tag}</span>
+                        <span class="text-xs font-medium leading-tight line-clamp-2">${preset.name}</span>
+                    `;
+                    card.onclick = () => applyPreset(preset);
+                    mobileStrip.appendChild(card);
+                });
             }
         }
 
         /**
-         * ZOOM, PAN & FIT VIEWPORT INTERAKTIF
+         * ZOOM, PAN, PINCH-TO-ZOOM & DOUBLE-TAP VIEWPORT INTERAKTIF
          */
         function updateCanvasTransform() {
-            canvas.style.transform = `translate(${viewState.offsetX}px, ${viewState.offsetY}px) scale(${viewState.scale})`;
+            canvas.style.transform = `translate3d(${viewState.offsetX}px, ${viewState.offsetY}px, 0) scale(${viewState.scale})`;
             const pct = viewState.isFitted ? 'Fit' : `${Math.round(viewState.scale * 100)}%`;
-            document.getElementById('zoomLevelText').textContent = pct;
-            document.getElementById('zoomLevelTextMob').textContent = pct;
+            const zDesk = document.getElementById('zoomLevelText');
+            const zMob = document.getElementById('zoomLevelTextMob');
+            if (zDesk) zDesk.textContent = pct;
+            if (zMob) zMob.textContent = pct;
         }
 
         function fitCanvasToViewport() {
             if (!canvas.width || !canvas.height) return;
-            const vw = viewport.clientWidth - 32;
-            const vh = viewport.clientHeight - 32;
+            const padding = window.innerWidth < 768 ? 16 : 32;
+            const vw = viewport.clientWidth - padding;
+            const vh = viewport.clientHeight - padding;
             const scale = Math.min(vw / canvas.width, vh / canvas.height, 1);
             viewState.scale = scale;
             viewState.offsetX = 0;
@@ -1421,11 +1414,11 @@
 
         function adjustZoom(delta) {
             viewState.isFitted = false;
-            viewState.scale = Math.max(0.1, Math.min(4, viewState.scale + delta));
+            viewState.scale = Math.max(0.15, Math.min(5, viewState.scale + delta));
             updateCanvasTransform();
         }
 
-        // Mouse & Touch Pan di Viewport
+        // Mouse Pan di Viewport (Desktop)
         viewport.addEventListener('mousedown', (e) => {
             if (e.button !== 0) return;
             viewState.isDragging = true;
@@ -1444,7 +1437,54 @@
             viewState.isDragging = false;
         });
 
-        // Scroll Wheel Zoom
+        // Touch Gestures (1 jari Drag-to-Pan, 2 jari Pinch-to-Zoom, Double-Tap Reset Zoom)
+        const getTouchDistance = (t1, t2) => Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+
+        viewport.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 1) {
+                const now = Date.now();
+                if (now - viewState.lastTapTime < 280) {
+                    e.preventDefault();
+                    fitCanvasToViewport();
+                    viewState.lastTapTime = 0;
+                    return;
+                }
+                viewState.lastTapTime = now;
+                viewState.isDragging = true;
+                viewState.startX = e.touches[0].clientX - viewState.offsetX;
+                viewState.startY = e.touches[0].clientY - viewState.offsetY;
+            } else if (e.touches.length === 2) {
+                e.preventDefault();
+                viewState.isDragging = false;
+                viewState.isFitted = false;
+                viewState.initialPinchDist = getTouchDistance(e.touches[0], e.touches[1]);
+                viewState.initialPinchScale = viewState.scale;
+            }
+        }, { passive: false });
+
+        viewport.addEventListener('touchmove', (e) => {
+            if (e.touches.length === 1 && viewState.isDragging && !viewState.isFitted) {
+                e.preventDefault();
+                viewState.offsetX = e.touches[0].clientX - viewState.startX;
+                viewState.offsetY = e.touches[0].clientY - viewState.startY;
+                updateCanvasTransform();
+            } else if (e.touches.length === 2 && viewState.initialPinchDist > 0) {
+                e.preventDefault();
+                const currentDist = getTouchDistance(e.touches[0], e.touches[1]);
+                const ratio = currentDist / viewState.initialPinchDist;
+                viewState.scale = Math.max(0.15, Math.min(5, viewState.initialPinchScale * ratio));
+                updateCanvasTransform();
+            }
+        }, { passive: false });
+
+        viewport.addEventListener('touchend', (e) => {
+            if (e.touches.length === 0) {
+                viewState.isDragging = false;
+                viewState.initialPinchDist = 0;
+            }
+        });
+
+        // Scroll Wheel Zoom (Desktop)
         viewport.addEventListener('wheel', (e) => {
             e.preventDefault();
             const delta = e.deltaY < 0 ? 0.12 : -0.12;
@@ -1455,9 +1495,22 @@
         document.getElementById('btnZoomIn').onclick = () => adjustZoom(0.2);
         document.getElementById('btnZoomOut').onclick = () => adjustZoom(-0.2);
         document.getElementById('btnZoomReset').onclick = fitCanvasToViewport;
-        document.getElementById('btnZoomInMob').onclick = () => adjustZoom(0.2);
-        document.getElementById('btnZoomOutMob').onclick = () => adjustZoom(-0.2);
         document.getElementById('btnZoomResetMob').onclick = fitCanvasToViewport;
+
+        // Toggle Histogram di Mobile
+        document.getElementById('btnToggleHistogramMob').onclick = () => {
+            showMobileHistogram = !showMobileHistogram;
+            const overlay = document.getElementById('mobileHistogramOverlay');
+            const btn = document.getElementById('btnToggleHistogramMob');
+            if (showMobileHistogram) {
+                overlay.classList.remove('hidden');
+                btn.classList.add('text-blue-400', 'border-blue-500/60');
+                requestRender();
+            } else {
+                overlay.classList.add('hidden');
+                btn.classList.remove('text-blue-400', 'border-blue-500/60');
+            }
+        };
 
         window.addEventListener('resize', () => {
             if (viewState.isFitted) fitCanvasToViewport();
@@ -1468,6 +1521,7 @@
          */
         function setupBeforeAfterButton(btnId) {
             const btn = document.getElementById(btnId);
+            if (!btn) return;
             const badge = document.getElementById('beforeBadge');
 
             const showOriginal = (e) => {
@@ -1558,8 +1612,6 @@
             showToast('Semua pengaturan dikembalikan ke awal', 'info');
         };
 
-        document.getElementById('btnExportXmp').onclick = exportCurrentToXmp;
-
         /**
          * EXPORT FOTO FULL-RESOLUTION MODAL LOGIC
          */
@@ -1641,6 +1693,7 @@
             bindSliderEvents();
             syncSlidersToUI();
             renderPresetLists();
+            switchMobileTab('presets');
             createDefaultSampleImage();
         });
     </script>
